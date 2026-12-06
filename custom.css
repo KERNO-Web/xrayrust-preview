@@ -788,8 +788,56 @@ body::after {
   .xr-phead__title { font-size: 26px; }
   .xr-perks { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 }
+/* пробирки наливаются, когда блок бонусов виден на экране */
+.xr-io .xr-bonus:not([data-xr-seen]) .xr-tube__liq, .xr-io .xr-bonus:not([data-xr-seen]) .xr-tube__b { animation-play-state: paused; }
+/* при прокрутке шапка плотнее и ниже */
+.xr-top .Header-module__wrapper { transition: height .35s var(--ease); }
+html[data-xr-scrolled] .xr-top { background: rgba(6, 18, 10, .88); }
+html[data-xr-scrolled] .xr-top .Header-module__wrapper { height: 64px; }
+
+/* ---------- телефон и планшет: наведения нет, эффекты на прокрутку и касание ---------- */
+@media (hover: none) {
+  /* карточки проявляются, когда до них долистали; соседние в ряду — с небольшой разницей */
+  .Product-module__wrapper[data-xr-in], .Product-module__wrapper[data-top][data-xr-in] { animation: none; }
+  .Product-module__wrapper[data-top][data-xr-in] { animation: xr-spin 4s linear infinite; }
+  .xr-io .Product-module__wrapper:not([data-xr-seen]) { opacity: 0; }
+  .Product-module__wrapper[data-xr-seen] { animation: xr-develop .65s var(--ease) backwards; animation-delay: calc(var(--j, 0) * 90ms); }
+  .Product-module__wrapper[data-top][data-xr-seen] { animation: xr-develop .65s var(--ease) backwards, xr-spin 4s linear infinite; animation-delay: calc(var(--j, 0) * 90ms), 0s; }
+  /* привилегию, появившуюся на экране, один раз просвечивает рентген */
+  .Product-module__wrapper[data-xr-kind="priv"][data-xr-seen]::after { animation: xr-scan 1.1s calc(.25s + var(--j, 0) * 90ms) var(--ease) both; }
+  .Product-module__wrapper[data-xr-kind="priv"][data-xr-seen] .Product-module__img { animation: xr-xray 1.1s calc(.25s + var(--j, 0) * 90ms) ease-out both; }
+  /* касание: вспышка из точки касания, цена наливается, привилегию снова просвечивает */
+  .Product-module__wrapper[data-xr-kind="item"]::before {
+    content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; opacity: 0;
+    background: radial-gradient(180px circle at var(--tx, 50%) var(--ty, 50%), color-mix(in srgb, var(--c) 32%, transparent), transparent 70%);
+  }
+  .Product-module__wrapper[data-xr-kind="priv"]::before { background: radial-gradient(220px circle at var(--tx, 50%) var(--ty, 50%), color-mix(in srgb, var(--c) 34%, rgba(255, 255, 255, .1)), transparent 68%); }
+  .Product-module__wrapper[data-xr-tap]::before { animation: xr-flash .85s ease-out; }
+  .Product-module__wrapper[data-xr-tap] { border-color: color-mix(in srgb, var(--c) 55%, transparent); box-shadow: 0 14px 34px -18px var(--c); }
+  .Product-module__wrapper[data-xr-tap] .Product-module__img { transform: scale(1.08) rotate(-5deg); }
+  .Product-module__wrapper[data-xr-kind="priv"][data-xr-tap] .Product-module__img { transform: none; animation: xr-xray .8s ease-out both; }
+  .Product-module__wrapper[data-xr-kind="priv"][data-xr-tap]::after { animation: xr-scan .8s var(--ease) both; }
+  .Product-module__wrapper[data-xr-tap] .Product-module__price { color: var(--ink, var(--xr-acid-ink)); }
+  .Product-module__wrapper[data-xr-tap] .Product-module__price::before { top: -18%; transition-duration: .35s; }
+  /* соцсеть: цвет площадки разливается из точки касания */
+  .xr-soc__a[data-xr-tap]::before { transform: translate(-50%, -50%) scale(1); transition-duration: .4s; }
+  .xr-soc__a[data-xr-tap] .xr-soc__ico { background: #fff; color: var(--b); }
+  .xr-soc__a[data-xr-tap] .xr-soc__go { background: rgba(0, 0, 0, .22); color: #fff; }
+  /* кнопки наливаются по касанию, а не по наведению */
+  [data-xr-liquid]:active::before { top: -18%; transition-duration: .3s; }
+  .xr-copy:active { color: var(--xr-acid-ink); border-color: transparent; }
+  /* на телефоне обложке нужен запас под сдвиг при прокрутке */
+  .xr-bfx__img { inset: -8% -2%; transition: none; }
+}
+@keyframes xr-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-width: 767px) {
+  html[data-xr-scrolled] .xr-top .Header-module__wrapper { height: 54px; }
+  html[data-xr-scrolled] .Header-module__logo::before { width: 34px; height: 34px; }
+  .Header-module__logo::before { transition: width .35s var(--ease), height .35s var(--ease); }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   body::before { animation: none; }
+  .xr-io .Product-module__wrapper:not([data-xr-seen]) { opacity: 1; }
   .Product-module__wrapper[data-xr-kind="priv"] { transform: none; }
 }

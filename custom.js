@@ -180,6 +180,16 @@
     if (fav && fav.getAttribute('href') !== XR.logo) fav.setAttribute('href', XR.logo);
   }
   var MOB = window.matchMedia('(max-width: 767px)');
+  // блок попал на экран — один раз ставим data-xr-seen (на телефоне от этого запускаются эффекты прокрутки)
+  var IO = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      IO.unobserve(e.target); e.target.setAttribute('data-xr-seen', '');
+      if (e.target.classList.contains('xr-dose')) fillRings();
+    });
+  }, { rootMargin: '0px 0px -8% 0px' }) : null;
+  function watch(n) { if (!n || n.__xrw) return; n.__xrw = 1; if (IO) IO.observe(n); else n.setAttribute('data-xr-seen', ''); }
+  function fillRings() { document.querySelectorAll('.xr-ring__val[data-v]').forEach(function (c) { c.setAttribute('stroke-dasharray', c.getAttribute('data-v') + ' 100'); }); }
   function hero() {
     var img = document.querySelector('.Banner-module__img');
     if (!img) return;
@@ -199,6 +209,7 @@
     if (!box.querySelector('.xr-dose')) {
       box.appendChild(el('<section class="xr-dose" aria-label="Серверы"><div class="xr-dose__head"><h2 class="xr-dose__title">Серверы</h2>' +
         '<span class="xr-dose__total"><b class="xr-mon__total">…</b> онлайн</span></div><div class="xr-mon__list"></div></section>'));
+      watch(box.querySelector('.xr-dose'));
       if (MON) renderMon(); else loadMon();
       if (!hero.t) hero.t = setInterval(function () { if (!document.hidden) loadMon(); }, 60e3);
     }
@@ -213,6 +224,7 @@
             '<div class="xr-tube" aria-hidden="true"><div class="xr-tube__liq"><i class="xr-tube__b"></i><i class="xr-tube__b"></i><i class="xr-tube__b"></i></div></div>' +
             '<b>' + esc(b[1]) + '</b><span>' + esc(b[0]) + '</span></li>';
         }).join('') + '</ol></section>'));
+      watch(box.querySelector('.xr-bonus'));
     }
   }
   // пункты меню: значки по смыслу ссылки (видны в шторке на телефоне)
@@ -285,9 +297,8 @@
         '<p class="xr-srv__meta"><b>' + on + '/' + max + '</b> · ' + (join ? '+' + join + ' заходят' : 'очереди нет') + '</p>' +
         '<button type="button" class="xr-copy" data-xr-liquid data-i="' + i + '">' + icon('copy') + '<span>Коннект</span></button></div></div>';
     }).join('');
-    if (first) requestAnimationFrame(function () { requestAnimationFrame(function () {
-      body.querySelectorAll('.xr-ring__val').forEach(function (c) { c.setAttribute('stroke-dasharray', c.getAttribute('data-v') + ' 100'); });
-    }); });
+    // кольцо наливается, когда блок сервера виден на экране
+    if (first && box.hasAttribute('data-xr-seen')) requestAnimationFrame(function () { requestAnimationFrame(fillRings); });
     body.querySelectorAll('.xr-copy').forEach(function (b) {
       b.addEventListener('click', function () {
         var s = list[+b.getAttribute('data-i')], txt = s.connect || ('connect ' + s.ip + ':' + s.port);
@@ -348,8 +359,10 @@
   }
   function cards() {
     if (!CAT) return;
-    var n = 0;
+    var n = 0, k = 0;
     document.querySelectorAll('.Product-module__wrapper').forEach(function (card) {
+      watch(card);
+      card.style.setProperty('--j', String(k++ % 2));
       var p = productOf(card);
       var key = p ? String(p.id) : '';
       if (card.getAttribute('data-xr-id') === key && (!p || !p.meta || card.querySelector('.xr-pc'))) return;
@@ -495,6 +508,7 @@
 
   // ---------- живой фон: пыль, знак радиации, искры (canvas под страницей) ----------
   var RM = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var COARSE = window.matchMedia('(hover: none)');
   var FX = (function () {
     var cv, g, W = 0, H = 0, motes = [], sparks = [], P = { x: -1e4, y: -1e4 }, hot = null, raf = 0;
     var LIME = '181,242,61', BRASS = '240,194,90', MINT = '143,232,160';
@@ -506,7 +520,7 @@
     function size() {
       var d = Math.min(window.devicePixelRatio || 1, 1.5);
       W = window.innerWidth; H = window.innerHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0);
-      var want = Math.round(Math.min(120, W * H / 15000));
+      var want = Math.round(Math.min(120, W * H / (COARSE.matches ? 22000 : 15000)));
       while (motes.length < want) motes.push(mote(true));
       motes.length = want;
       if (RM.matches) draw(0);
@@ -569,7 +583,14 @@
       }
       g.globalCompositeOperation = 'source-over';
     }
-    function loop(t) { raf = 0; if (document.hidden) return; emit(); draw(t || 1); raf = requestAnimationFrame(loop); }
+    // на телефоне рисуем каждый второй кадр (30 в секунду) — батарея и слабые процессоры
+    var odd = false;
+    function loop(t) {
+      raf = 0; if (document.hidden) return;
+      odd = !odd;
+      if (!COARSE.matches || odd || sparks.length) { emit(); draw(t || 1); }
+      raf = requestAnimationFrame(loop);
+    }
     function start() { if (!raf && !RM.matches && !document.hidden) raf = requestAnimationFrame(loop); }
     return {
       init: function () {
@@ -578,7 +599,12 @@
         document.body.insertBefore(cv, document.body.firstChild); g = cv.getContext('2d');
         if (!g) return;
         size(); window.addEventListener('resize', size);
-        window.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') { P.x = e.clientX; P.y = e.clientY; } }, { passive: true });
+        // мышь — пылинки кружат у курсора; палец — пока держишь его на экране
+        var at = function (e) { P.x = e.clientX; P.y = e.clientY; };
+        window.addEventListener('pointermove', at, { passive: true });
+        window.addEventListener('pointerdown', at, { passive: true });
+        var off = function (e) { if (e.pointerType === 'touch') { P.x = P.y = -1e4; } };
+        window.addEventListener('pointerup', off); window.addEventListener('pointercancel', off);
         document.addEventListener('pointerout', function (e) { if (!e.relatedTarget) { P.x = P.y = -1e4; } });
         document.addEventListener('visibilitychange', start);
         if (RM.addEventListener) RM.addEventListener('change', function () { if (RM.matches) draw(0); else start(); });
@@ -649,11 +675,41 @@
       b.removeAttribute('data-xr-rip'); void b.offsetWidth; b.setAttribute('data-xr-rip', '');
     }
     var buy = t && t.closest('.ModalLayout-module__modal .Button-module__accent');
-    if (buy && !(buy.previousElementSibling && buy.previousElementSibling.classList.contains('Button-module__accent'))) wave(e.clientX, e.clientY);
+    var main = buy && !(buy.previousElementSibling && buy.previousElementSibling.classList.contains('Button-module__accent'));
+    if (main) wave(e.clientX, e.clientY);
+    if (!t || FINE.matches) return;
+    // телефон: короткая отдача на кнопки
+    if ((main || t.closest('.xr-copy')) && navigator.vibrate) { try { navigator.vibrate(10); } catch (x) {} }
+    // касание карточки или соцсети: вспышка из точки касания, рентген, искры
+    var card = t.closest('.Product-module__wrapper'), soc = t.closest('.xr-soc__a'), node = card || soc;
+    if (node) {
+      var q = node.getBoundingClientRect();
+      node.style.setProperty('--tx', (e.clientX - q.left) + 'px'); node.style.setProperty('--ty', (e.clientY - q.top) + 'px');
+      if (soc) { node.style.setProperty('--mx', (e.clientX - q.left) + 'px'); node.style.setProperty('--my', (e.clientY - q.top) + 'px'); }
+      node.removeAttribute('data-xr-tap'); void node.offsetWidth; node.setAttribute('data-xr-tap', '');
+      clearTimeout(node.__xrt); node.__xrt = setTimeout(function () { node.removeAttribute('data-xr-tap'); }, 900);
+      FX.burst(e.clientX, e.clientY, card ? rgb(card.style.getPropertyValue('--c')) : rgb({ ds: '#5865f2', vk: '#0077ff', tg: '#2aabee' }[soc.getAttribute('data-net')]), 16);
+    }
+    // категория, на которую нажали, выезжает в центр ленты
+    var cat = t.closest('.Categories-module__category');
+    if (cat && cat.scrollIntoView) setTimeout(function () { cat.scrollIntoView({ block: 'nearest', inline: 'center', behavior: RM.matches ? 'auto' : 'smooth' }); }, 60);
+  }
+  // прокрутка: шапка становится плотнее; на телефоне обложка уезжает медленнее страницы
+  var scT = 0;
+  function onScroll() {
+    if (scT) return;
+    scT = requestAnimationFrame(function () {
+      scT = 0;
+      var y = window.scrollY || 0, r = document.documentElement;
+      if ((y > 8) !== r.hasAttribute('data-xr-scrolled')) { if (y > 8) r.setAttribute('data-xr-scrolled', ''); else r.removeAttribute('data-xr-scrolled'); }
+      var bfx = document.querySelector('.xr-bfx');
+      if (bfx && !FINE.matches && !RM.matches && y < 900) { bfx.style.setProperty('--px', '0px'); bfx.style.setProperty('--py', Math.min(36, y * .14).toFixed(1) + 'px'); }
+    });
   }
 
   function apply() {
     FX.init();
+    if (IO && !document.documentElement.classList.contains('xr-io')) document.documentElement.classList.add('xr-io');
     mark();
     setVars();
     hero();
@@ -673,6 +729,7 @@
   document.addEventListener('click', later, true);
   document.addEventListener('pointermove', pointer, { passive: true });
   document.addEventListener('pointerdown', press, true);
+  window.addEventListener('scroll', onScroll, { passive: true });
   if (MOB.addEventListener) MOB.addEventListener('change', hero);
   apply();
 })();
