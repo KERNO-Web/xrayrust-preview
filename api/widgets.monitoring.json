@@ -1,0 +1,1 @@
+{"result": "success", "data": {"total": {"players": 127, "playersMax": 200, "playersInQueue": 0, "playersJoining": 3}, "servers": [{"id": 1, "name": "XRAY RUST", "ip": "127.0.0.1", "port": "28015", "query": "28016", "connect": "connect 127.0.0.1:28015", "players": 127, "playersMax": 200, "playersInQueue": 0, "playersJoining": 3}]}}

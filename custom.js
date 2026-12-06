@@ -1,0 +1,678 @@
+/* XRAY RUST — скрипт поверх стандартного шаблона GameStores.
+   Вставляется в «Внешний вид → Продвинутая конфигурация → JavaScript». Стили — custom.css в поле CSS.
+   Всё, что клиент может захотеть поменять, лежит в XR ниже. */
+(function () {
+  var XR = {
+    // картинки: лого (квадрат), баннер на ПК (широкий) и на телефоне (4:3)
+    logo: 'assets/logo.webp',
+    banner: 'assets/banner-wide.webp',
+    bannerMobile: 'assets/banner-mobile.webp',
+
+    // подпись под названием магазина в шапке
+    tagline: 'Донат-магазин',
+
+    // бонусы при пополнении (сами бонусы включаются в панели GameStores, здесь только табличка). Пусто = полосы нет
+    bonuses: [['от 500 ₽', '+15%'], ['от 1000 ₽', '+20%'], ['от 1500 ₽', '+30%']],
+
+    // соцсети: порядок = порядок на сайте. Пустой url = плитка видна, но не кликается.
+    // discordInvite: код приглашения (из discord.gg/КОД) — по нему показываем, сколько людей в сети
+    social: [
+      { net: 'ds', name: 'Discord', hint: 'Чат, поддержка, вайпы', url: '', discordInvite: '' },
+      { net: 'vk', name: 'ВКонтакте', short: 'ВК', hint: 'Новости и розыгрыши', url: '' },
+      { net: 'tg', name: 'Telegram', hint: 'Анонсы вайпов первыми', url: '' }
+    ],
+
+    // сколько делений у шкалы уровня привилегии (Уровень: N в описании товара)
+    levels: 4,
+
+    // картинка на плитке категории: по умолчанию первая картинка товара из категории.
+    // Свою можно задать по имени категории как в админке: { 'ОРУЖИЕ': 'https://.../ak.png' }
+    categoryIcons: {},
+
+    // какую картинку ставить на плитку «Все»: имя товара как в админке
+    allIcon: 'Large Wood Box'
+  };
+
+  // ---------- мелочи ----------
+  function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  // иконки: контур Tabler и значки соцсетей, рисуются маской (цвет от текста)
+  var S = 'fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+  var ICONS = {
+    cart: '<path ' + S + ' d="M6 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M17 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M17 17h-11v-14h-2M6 5l14 1l-1 7h-13"/>',
+    support: '<path ' + S + ' d="M8 9h8M8 13h6M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z"/>',
+    world: '<path ' + S + ' d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18"/>',
+    book: '<path ' + S + ' d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6l0 13M12 6l0 13M21 6l0 13"/>',
+    link: '<path ' + S + ' d="M9 15l6 -6M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/>',
+    login: '<path ' + S + ' d="M15 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2M21 12h-13l3 -3M11 15l-3 -3"/>',
+    user: '<path ' + S + ' d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/>',
+    users: '<path ' + S + ' d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0 -3 -3.85"/>',
+    join: '<path ' + S + ' d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0M6 21v-2a4 4 0 0 1 4 -4h4M16 19h6M19 16v6"/>',
+    copy: '<path ' + S + ' d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667zM4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/>',
+    check: '<path ' + S + ' d="M5 12l5 5l10 -10"/>',
+    arrow: '<path ' + S + ' d="M5 12l14 0M13 18l6 -6M13 6l6 6"/>',
+    box: '<path ' + S + ' d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5M12 12l8 -4.5M12 12l0 9M12 12l-8 -4.5"/>',
+    x: '<path ' + S + ' d="M18 6l-12 12M6 6l12 12"/>',
+    ds: '<path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>',
+    vk: '<path d="M13.162 18.994c.609 0 .858-.406.851-.915-.031-1.917.714-2.949 2.059-1.604 1.488 1.488 1.796 2.519 3.603 2.519h3.2c.808 0 1.126-.26 1.126-.668 0-.863-1.421-2.386-2.625-3.504-1.686-1.565-1.765-1.602-.313-3.486 1.801-2.339 4.157-5.336 2.073-5.336h-3.981c-.772 0-.828.435-1.103 1.083-.995 2.347-2.886 5.387-3.604 4.922-.751-.485-.407-2.406-.35-5.261.015-.754.011-1.271-1.141-1.539-.629-.145-1.241-.205-1.809-.205-2.273 0-3.841.953-2.95 1.119 1.571.293 1.42 3.692 1.054 5.16-.638 2.556-3.036-2.024-4.035-4.305-.241-.548-.315-.974-1.175-.974H.959c-.495 0-.659.24-.604.499.074.34 1.482 3.567 3.244 6.502 2.218 3.693 5.019 6.034 8.044 6.034h1.519z"/>',
+    tg: '<path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>'
+  };
+  (function iconStyles() {
+    if (document.getElementById('xr-icons')) return;
+    var css = Object.keys(ICONS).map(function (k) {
+      var url = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">' + ICONS[k] + '</svg>') + '")';
+      return '.xr-i--' + k + ',[data-xr-ico="' + k + '"]::before{--m:' + url + '}';
+    }).join('');
+    var st = document.createElement('style'); st.id = 'xr-icons'; st.textContent = css;
+    (document.head || document.documentElement).appendChild(st);
+  })();
+  function icon(name) { return '<i class="xr-i xr-i--' + name + '" aria-hidden="true"></i>'; }
+
+  function toast(text) {
+    var t = document.querySelector('.xr-toast');
+    if (!t) { t = el('<div class="xr-toast" role="status" aria-live="polite"></div>'); document.body.appendChild(t); }
+    t.textContent = text; t.classList.add('is-on');
+    clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('is-on'); }, 3000);
+  }
+  function plural(n, one, few, many) {
+    var a = n % 10, b = n % 100;
+    return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+  }
+  function num(v) {
+    var m = String(v).replace(/[\s ]/g, '').match(/^(\d+)(?:[.,](\d+))?$/);
+    if (!m) return null;
+    var i = m[1].length > 4 ? m[1].replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : m[1];
+    return m[2] && /[1-9]/.test(m[2]) ? i + ',' + m[2] : i;
+  }
+  function copy(text, ok, fail) {
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, fail);
+    else {
+      var ta = el('<textarea style="position:fixed;opacity:0"></textarea>'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy') ? ok() : fail(); } catch (e) { fail(); }
+      ta.remove();
+    }
+  }
+  // светлый цвет (белый, жёлтый) — на нём тёмный текст
+  function isLight(hex) {
+    var h = hex.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
+    var r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+    return (r * 299 + g * 587 + b * 114) / 1000 > 160;
+  }
+
+  // ---------- каталог: тот же API, что читает шаблон ----------
+  var CAT = null;
+  function loadCatalog() {
+    if (CAT || loadCatalog.busy) return;
+    loadCatalog.busy = true;
+    fetch('/api/v1/products.list', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+      var d = j.data || {}, c = { prod: {}, byKey: {}, byName: {}, catImg: {}, catName: {} };
+      (d.categories || []).forEach(function (k) { c.catName[k.id] = k.name; });
+      (d.products || []).forEach(function (p) {
+        p.meta = parseAbout(p.about);
+        c.prod[p.id] = p;
+        c.byKey[p.name.trim() + '|' + (p.img || '')] = p;
+        if (!c.byName[p.name.trim().toLowerCase()]) c.byName[p.name.trim().toLowerCase()] = p;
+        var cn = c.catName[p.categoryId];
+        if (cn && !c.catImg[cn] && p.img) c.catImg[cn] = p.img;
+      });
+      CAT = c; apply();
+    }).catch(function () { loadCatalog.busy = false; });
+  }
+  function productOf(card) {
+    if (!CAT) return null;
+    var n = card.querySelector('.Product-module__name'), im = card.querySelector('.Product-module__img');
+    var name = n ? n.textContent.trim() : '';
+    return CAT.byKey[name + '|' + (im ? im.getAttribute('src') : '')] || CAT.byName[name.toLowerCase()] || null;
+  }
+
+  // описание товара из админки. Строки:
+  //   Цвет: #9dff2e            — цвет метки на плитке и в окне
+  //   Срок: 30 дней            — срок на метке и в заголовке окна
+  //   Уровень: 3               — шкала «излучения» на карточке и в окне (из XR.levels делений)
+  //   Плюшка | подпись | значение     (подпись можно пропустить: Плюшка | значение; без значения: Плюшка | подпись |)
+  //   > Строка | значение      — под плюшкой: появится кнопка «Подробнее» с этим списком (или ссылка на картинку)
+  //   # Набор | Откат 24 часа  — дальше предметы набора: Wood x25000
+  function parseAbout(html) {
+    if (!html || !/[|#:]/.test(html)) return null;
+    var d = document.createElement('div');
+    d.innerHTML = String(html).replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n');
+    var out = { color: '', term: '', level: 0, perks: [], kits: [] }, kit = null, last = null;
+    d.textContent.split('\n').forEach(function (raw) {
+      var l = raw.replace(/ /g, ' ').trim(), m;
+      if (!l) return;
+      if ((m = l.match(/^цвет\s*:\s*(#[0-9a-f]{3,6})\s*$/i))) { out.color = m[1]; return; }
+      if ((m = l.match(/^срок\s*:\s*(.+)$/i))) { out.term = m[1].trim(); return; }
+      if ((m = l.match(/^уровень\s*:\s*(\d+)\s*$/i))) { out.level = +m[1]; return; }
+      if (l.charAt(0) === '#') {
+        var h = l.replace(/^#+\s*/, '').split('|');
+        kit = { name: h[0].trim(), every: (h[1] || '').trim(), items: [] }; out.kits.push(kit); return;
+      }
+      if (kit) {
+        m = l.replace(/\s*шт\.?$/i, '').match(/^(.+?)\s*(?:\||[x×х*])\s*(\d[\d\s]*)$/i) || l.match(/^(.+?)\s+(\d+)$/);
+        kit.items.push(m ? [m[1].trim(), +m[2].replace(/\s/g, '')] : [l, 1]); return;
+      }
+      if (l.charAt(0) === '>' && last) {
+        var x = l.replace(/^>\s*/, '').split('|').map(function (s) { return s.trim(); });
+        last.more.push(x); return;
+      }
+      if (l.indexOf('|') >= 0) {
+        var c = l.split('|').map(function (s) { return s.trim(); });
+        last = c.length >= 3 ? { name: c[0], note: c[1], val: c.slice(2).join(' | '), more: [] } : { name: c[0], note: '', val: c[1], more: [] };
+        out.perks.push(last);
+      }
+    });
+    return out.perks.length || out.kits.length || out.color || out.term ? out : null;
+  }
+
+  // ---------- раскладка: шапка сверху, под ней баннер + дозиметр серверов, соцсети + бонусы ----------
+  function mark() {
+    var root = document.documentElement;
+    if (!root.classList.contains('xr-on')) root.classList.add('xr-on');
+    var h = document.querySelector('.Header-module__wrapper'), b = document.querySelector('.Banner-module__img');
+    if (h && h.parentElement && !h.parentElement.classList.contains('xr-top')) h.parentElement.classList.add('xr-top');
+    if (b && b.parentElement && !b.parentElement.classList.contains('xr-hero')) b.parentElement.classList.add('xr-hero');
+  }
+  function setVars() {
+    var r = document.documentElement, want = 'url("' + XR.logo + '")';
+    if (r.style.getPropertyValue('--xr-logo') !== want) r.style.setProperty('--xr-logo', want);
+    var fav = document.querySelector('link[rel~="icon"]');
+    if (fav && fav.getAttribute('href') !== XR.logo) fav.setAttribute('href', XR.logo);
+  }
+  var MOB = window.matchMedia('(max-width: 767px)');
+  function hero() {
+    var img = document.querySelector('.Banner-module__img');
+    if (!img) return;
+    var want = MOB.matches ? XR.bannerMobile : XR.banner, box = img.parentElement;
+    // наша копия обложки поверх картинки шаблона: параллакс за курсором и «дышащий» знак
+    var bfx = box.querySelector('.xr-bfx');
+    if (!bfx) { bfx = el('<div class="xr-bfx" aria-hidden="true"><div class="xr-bfx__img"></div><div class="xr-bfx__glow"></div></div>'); box.appendChild(bfx); }
+    var bg = 'url("' + want + '")';
+    if (bfx.style.getPropertyValue('--xr-banner') !== bg) bfx.style.setProperty('--xr-banner', bg);
+    if (img.getAttribute('src') !== want) { img.removeAttribute('data-xr-ready'); img.setAttribute('src', want); img.removeAttribute('srcset'); }
+    if (img.getAttribute('alt') !== '') img.setAttribute('alt', '');
+    if (!img.hasAttribute('data-xr-ready')) {
+      bfx.classList.remove('is-on');
+      var ready = function () { if (img.getAttribute('src') === want) { img.setAttribute('data-xr-ready', ''); bfx.classList.add('is-on'); } };
+      if (img.complete && img.naturalWidth) ready(); else img.addEventListener('load', ready, { once: true });
+    } else bfx.classList.add('is-on');
+    if (!box.querySelector('.xr-dose')) {
+      box.appendChild(el('<section class="xr-dose" aria-label="Серверы"><div class="xr-dose__head"><h2 class="xr-dose__title">Серверы</h2>' +
+        '<span class="xr-dose__total"><b class="xr-mon__total">…</b> онлайн</span></div><div class="xr-mon__list"></div></section>'));
+      if (MON) renderMon(); else loadMon();
+      if (!hero.t) hero.t = setInterval(function () { if (!document.hidden) loadMon(); }, 60e3);
+    }
+    if (!box.querySelector('.xr-soc')) { box.appendChild(el('<div class="xr-soc">' + socialTiles() + '</div>')); loadDiscord(); }
+    if (XR.bonuses.length && !box.querySelector('.xr-bonus')) {
+      var top = XR.bonuses.length;
+      // пробирки: чем больше бонус, тем выше налито
+      box.appendChild(el('<section class="xr-bonus" aria-label="Бонусы при пополнении"><h2 class="xr-bonus__title">Бонус к пополнению</h2><ol class="xr-bonus__list">' +
+        XR.bonuses.map(function (b, i) {
+          var h = Math.round(30 + 70 * (i + 1) / top);
+          return '<li class="xr-bonus__step" style="--h:' + h + '%;--hp:' + Math.round(66 * h / 100) + 'px;--d:' + (i * .18) + 's">' +
+            '<div class="xr-tube" aria-hidden="true"><div class="xr-tube__liq"><i class="xr-tube__b"></i><i class="xr-tube__b"></i><i class="xr-tube__b"></i></div></div>' +
+            '<b>' + esc(b[1]) + '</b><span>' + esc(b[0]) + '</span></li>';
+        }).join('') + '</ol></section>'));
+    }
+  }
+  // пункты меню: значки по смыслу ссылки (видны в шторке на телефоне)
+  var HIDE = /поддерж|support|тикет|вики|wiki|гайд|сайт|site|форум|forum|discord|вконтакте|telegram/;
+  function nav() {
+    // у XRAY нет поддержки, своего сайта и вики: такие пункты меню прячем (соцсети уже есть плитками)
+    document.querySelectorAll('.HeaderNav-module__wrapper').forEach(function (w) {
+      var links = [].slice.call(w.querySelectorAll('.HeaderNav-module__link, .SupportLink-module__link'));
+      links.forEach(function (a) {
+        var t = (a.textContent || '').trim().toLowerCase();
+        if (a.classList.contains('SupportLink-module__link') || HIDE.test(t)) { if (!a.hasAttribute('data-xr-hide')) a.setAttribute('data-xr-hide', ''); }
+      });
+      // остался один «Магазин» — он и так открыт, пункт не нужен
+      var left = links.filter(function (a) { return !a.hasAttribute('data-xr-hide'); });
+      if (left.length === 1 && (left[0].getAttribute('href') === '/' || /магазин|shop|store/i.test(left[0].textContent))) left[0].setAttribute('data-xr-hide', '');
+    });
+    document.querySelectorAll('.SupportLink-module__link').forEach(function (a) { if (!a.hasAttribute('data-xr-hide')) a.setAttribute('data-xr-hide', ''); });
+    document.querySelectorAll('.xr-top .PlayerMenu-module__loginLink, .PlayerMenuMobile-module__loginLink, .ModalLayout-module__modal .Button-module__accent').forEach(function (b) {
+      if (!b.hasAttribute('data-xr-liquid')) b.setAttribute('data-xr-liquid', '');
+    });
+    document.querySelectorAll('.HeaderNav-module__link, .SupportLink-module__link, .PlayerMenu-module__loginLink, .PlayerMenuMobile-module__loginLink').forEach(function (a) {
+      var t = (a.textContent || '').trim().toLowerCase(), href = a.getAttribute('href') || '', ico = 'link';
+      if (a.classList.contains('SupportLink-module__link') || /поддерж|support|тикет/.test(t)) ico = 'support';
+      else if (/логин|login|войти|автор|sign/.test(t) || /loginLink/.test(a.className)) ico = /профил|profile/.test(t) ? 'user' : 'login';
+      else if (href === '/' || /магазин|shop|store/.test(t)) ico = 'cart';
+      else if (/вики|wiki|гайд/.test(t)) ico = 'book';
+      else if (/сайт|site|форум/.test(t)) ico = 'world';
+      if (a.getAttribute('data-xr-ico') !== ico) a.setAttribute('data-xr-ico', ico);
+    });
+    var logo = document.querySelector('.Header-module__logo');
+    if (logo && XR.tagline && !logo.querySelector('.xr-brand-sub')) {
+      // текст названия в отдельной обёртке, чтобы подпись встала под ним
+      var t = logo.lastChild && logo.lastChild.nodeType === 3 ? logo.lastChild : null;
+      if (t) { var w = el('<span class="xr-brand"></span>'); logo.insertBefore(w, t); w.appendChild(t); w.appendChild(el('<span class="xr-brand-sub">' + esc(XR.tagline) + '</span>')); }
+    }
+    var menu = document.querySelector('.xr-top .PlayerMenu-module__wrapper');
+    if (menu && !menu.parentNode.querySelector('.xr-top-social')) menu.parentNode.insertBefore(el('<div class="xr-top-social">' + XR.social.map(function (s) {
+      return s.url ? '<a class="xr-mini" data-net="' + s.net + '" href="' + esc(s.url) + '" target="_blank" rel="noopener" aria-label="' + esc(s.name) + '">' + icon(s.net) + '</a>'
+        : '<span class="xr-mini" data-net="' + s.net + '" role="img" aria-label="' + esc(s.name) + '">' + icon(s.net) + '</span>';
+    }).join('') + '</div>'), menu);
+  }
+
+  // ---------- дозиметр: онлайн серверов и коннект ----------
+  var MON = null;
+  function loadMon() {
+    fetch('/api/v1/widgets.monitoring', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+      MON = j.data || null; renderMon();
+    }).catch(function () { MON = MON || { servers: [] }; renderMon(); });
+  }
+  function renderMon() {
+    var box = document.querySelector('.xr-dose');
+    if (!box || !MON) return;
+    var list = MON.servers || [], tot = MON.total || {};
+    box.querySelector('.xr-mon__total').textContent = String(tot.players != null ? tot.players : list.reduce(function (a, s) { return a + (s.players || 0); }, 0));
+    var body = box.querySelector('.xr-mon__list');
+    if (!list.length) { body.innerHTML = '<p class="xr-empty">Серверы появятся, когда их добавят в панели магазина.</p>'; return; }
+    var first = !renderMon.done; renderMon.done = true;
+    // один сервер — крупное кольцо, заголовок в единственном числе, общий онлайн не дублируем
+    box.classList.toggle('xr-dose--one', list.length === 1);
+    box.querySelector('.xr-dose__title').textContent = list.length === 1 ? 'Сервер' : 'Серверы';
+    body.innerHTML = list.map(function (s, i) {
+      var max = s.playersMax || 0, on = s.players || 0, pct = max ? Math.min(1, on / max) : 0;
+      var join = (s.playersJoining || 0) + (s.playersInQueue || 0);
+      // кольцо: заполнено по онлайну, пунктир крутится быстрее, когда сервер полный
+      return '<div class="xr-srv"><div class="xr-ring" style="--spd:' + (14 - pct * 10).toFixed(1) + 's" role="img" aria-label="' + on + ' из ' + max + ' ' + plural(max, 'игрока', 'игроков', 'игроков') + '">' +
+        '<svg viewBox="0 0 68 68" aria-hidden="true"><circle class="xr-ring__orbit" cx="34" cy="34" r="33"/><circle class="xr-ring__trk" cx="34" cy="34" r="27"/>' +
+        '<circle class="xr-ring__val" cx="34" cy="34" r="27" pathLength="100" data-v="' + (pct * 100).toFixed(1) + '" stroke-dasharray="' + (first ? '0' : (pct * 100).toFixed(1)) + ' 100"/></svg>' +
+        '<span class="xr-ring__core"></span><span class="xr-ring__n">' + on + '</span></div>' +
+        '<div class="xr-srv__info"><p class="xr-srv__name">' + esc(s.name) + '</p>' +
+        '<p class="xr-srv__meta"><b>' + on + '/' + max + '</b> · ' + (join ? '+' + join + ' заходят' : 'очереди нет') + '</p>' +
+        '<button type="button" class="xr-copy" data-xr-liquid data-i="' + i + '">' + icon('copy') + '<span>Коннект</span></button></div></div>';
+    }).join('');
+    if (first) requestAnimationFrame(function () { requestAnimationFrame(function () {
+      body.querySelectorAll('.xr-ring__val').forEach(function (c) { c.setAttribute('stroke-dasharray', c.getAttribute('data-v') + ' 100'); });
+    }); });
+    body.querySelectorAll('.xr-copy').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var s = list[+b.getAttribute('data-i')], txt = s.connect || ('connect ' + s.ip + ':' + s.port);
+        copy(txt, function () {
+          b.setAttribute('data-state', 'copied'); b.innerHTML = icon('check') + '<span>Вставь в F1</span>';
+          setTimeout(function () { b.removeAttribute('data-state'); b.innerHTML = icon('copy') + '<span>Коннект</span>'; }, 1800);
+        }, function () { toast('Не получилось скопировать: ' + txt); });
+      });
+    });
+  }
+
+  // ---------- сообщество ----------
+  var DS = {};
+  function dsHint() { return '<b>' + DS.online.toLocaleString('ru-RU') + '</b> в сети · ' + DS.members.toLocaleString('ru-RU') + ' ' + plural(DS.members, 'участник', 'участника', 'участников'); }
+  function socialTiles() {
+    return XR.social.map(function (s, i) {
+      var tag = s.url ? 'a' : 'span', attrs = s.url ? ' href="' + esc(s.url) + '" target="_blank" rel="noopener"' : ' aria-disabled="true"';
+      var hint = s.net === 'ds' && DS.online != null ? dsHint() : esc(s.hint || '');
+      return '<' + tag + ' class="xr-soc__a" data-net="' + s.net + '" style="--d:' + (i * .45) + 's"' + attrs + '>' +
+        '<span class="xr-soc__row"><span class="xr-soc__ico">' + icon(s.net) + '</span>' +
+        '<span class="xr-soc__txt"><span class="xr-soc__name"><span class="xr-soc__full">' + esc(s.name) + '</span><span class="xr-soc__short">' + esc(s.short || s.name) + '</span></span>' +
+        '<span class="xr-soc__hint" data-net="' + s.net + '">' + hint + '</span></span></span>' +
+        '<span class="xr-soc__go">' + (s.url ? 'Перейти' : 'Скоро') + icon('arrow') + '</span></' + tag + '>';
+    }).join('');
+  }
+  function loadDiscord() {
+    var s = XR.social.filter(function (x) { return x.net === 'ds' && x.discordInvite; })[0];
+    if (!s || loadDiscord.done) return;
+    loadDiscord.done = true;
+    fetch('https://discord.com/api/v9/invites/' + encodeURIComponent(s.discordInvite) + '?with_counts=true').then(function (r) { return r.json(); }).then(function (j) {
+      if (j.approximate_member_count == null) return;
+      DS = { members: j.approximate_member_count, online: j.approximate_presence_count };
+      document.querySelectorAll('.xr-soc__hint[data-net="ds"]').forEach(function (h) { h.innerHTML = dsHint(); });
+    }).catch(function () {});
+  }
+
+  // ---------- витрина ----------
+  function prices() {
+    document.querySelectorAll('.Product-module__price span, .Product-module__price, .Product-module__count, .TotalSum-module__currency').forEach(function (n) {
+      if (n.children.length) return;
+      var t = n.textContent, r = t, p = t.match(/^\s*([\d.,\s ]+?)\s*(RUB|₽)?\s*$/), c = t.match(/^\s*[x×]\s*([\d\s ]+)\s*$/);
+      if (/^\s*RUB\s*$/.test(t)) r = '₽';
+      else if (c && num(c[1])) r = '×' + num(c[1]);
+      else if (p && num(p[1])) r = num(p[1]) + (p[2] ? ' ₽' : '');
+      if (r !== t) n.textContent = r;
+    });
+  }
+  // шкала «излучения»: деления, закрашено по уровню привилегии
+  function meter(level) {
+    var n = Math.max(1, XR.levels || 4), out = '';
+    for (var i = 0; i < n; i++) out += '<i' + (i < level ? ' class="on"' : '') + '></i>';
+    return '<span class="xr-meter" role="img" aria-label="Уровень ' + level + ' из ' + n + '">' + out + '</span>';
+  }
+  function bareName(p) {
+    var title = p.name, term = p.meta && p.meta.term;
+    if (term && title.toLowerCase().indexOf(term.toLowerCase()) > 0) title = title.slice(0, title.toLowerCase().lastIndexOf(term.toLowerCase())).replace(/\s+на\s*$/i, '').trim();
+    return title;
+  }
+  function cards() {
+    if (!CAT) return;
+    var n = 0;
+    document.querySelectorAll('.Product-module__wrapper').forEach(function (card) {
+      var p = productOf(card);
+      var key = p ? String(p.id) : '';
+      if (card.getAttribute('data-xr-id') === key && (!p || !p.meta || card.querySelector('.xr-pc'))) return;
+      if (card.getAttribute('data-xr-id') !== key) {
+        // новая карточка проявляется, как снимок; соседние — по очереди
+        card.removeAttribute('data-xr-in'); void card.offsetWidth;
+        card.style.setProperty('--i', String(Math.min(n++, 14))); card.setAttribute('data-xr-in', '');
+      }
+      card.setAttribute('data-xr-id', key);
+      var kind = p && p.type !== 'item' && !/cdn\.gamestores\.app\/img\/games\//.test(p.img || '') ? 'priv' : 'item';
+      card.setAttribute('data-xr-kind', kind);
+      var m = p && p.meta, old = card.querySelector('.xr-pc');
+      if (old) old.remove();
+      card.removeAttribute('data-level'); card.removeAttribute('data-top');
+      card.style.removeProperty('--c'); card.style.removeProperty('--ink');
+      if (kind !== 'priv' || !p) return;
+      var c = (m && m.color) || '#b6ff3b', lvl = (m && m.level) || 0;
+      card.style.setProperty('--c', c);
+      if (isLight(c)) card.style.setProperty('--ink', '#0c1404');
+      if (lvl) card.setAttribute('data-level', String(lvl));
+      if (lvl && lvl >= (XR.levels || 4)) card.setAttribute('data-top', ''); else card.removeAttribute('data-top');
+      card.appendChild(el('<div class="xr-pc" aria-hidden="true">' + (lvl ? meter(lvl) : '') +
+        '<span class="xr-pc__name"' + (bareName(p).length > 9 ? ' data-long' : '') + '>' + esc(bareName(p)) + '</span>' +
+        (m && m.term ? '<span class="xr-pc__term">' + esc(m.term) + '</span>' : '') +
+        '<span class="xr-pc__more">Что внутри' + icon('arrow') + '</span></div>'));
+    });
+  }
+  function cats() {
+    if (!CAT) return;
+    document.querySelectorAll('.Categories-module__category').forEach(function (b, i) {
+      var name = (b.textContent || '').trim(), src = XR.categoryIcons[name] || '';
+      if (!src && i === 0) {
+        var a = CAT.byName[String(XR.allIcon || '').toLowerCase()];
+        if (!a) Object.keys(CAT.prod).some(function (id) { var q = CAT.prod[id]; if (q.type === 'item' && q.img) { a = q; return true; } return false; });
+        src = a ? a.img : '';
+      }
+      if (!src) {
+        var key = Object.keys(CAT.catImg).filter(function (k) { return k.trim().toLowerCase() === name.toLowerCase(); })[0];
+        src = key ? CAT.catImg[key] : '';
+      }
+      var want = src ? 'url("' + src + '")' : '';
+      if (b.style.getPropertyValue('--xr-cat') !== want) { if (want) b.style.setProperty('--xr-cat', want); else b.style.removeProperty('--xr-cat'); }
+    });
+  }
+
+  // ---------- окно привилегии: шапка, плюшки, «Подробнее» и наборы ----------
+  // английское имя предмета Rust → id (из открытых каталогов GameStores); картинка лежит на cdn.gamestores.app по id
+  var ITEMS = {"12 Gauge Buckshot":-1685290200,"12 Gauge Incendiary Shell":-1036635990,"12 Gauge Slug":-727717969,"16x Zoom Scope":174866732,"40mm HE Grenade":349762871,"5.56 Rifle Ammo":-1211166256,"8x Zoom Scope":567235583,"AND Switch":1171735914,"Animal Fat":-1018587433,"Anti-Radiation Pills":-1432674913,"Apple":1548091822,"Armored Door":1353298668,"Armored Double Door":1221063409,"Assault Rifle":1545779598,"Auto Turret":-2139580305,"Bandage":-2072273936,"Barbed Wooden Barricade":1382263453,"Beancan Grenade":1840822026,"Bear Meat Cooked":1873897110,"Bed":-1273339005,"Birthday Cake":1973165031,"Black Raspberries":1931713481,"Blocker":-690968985,"Blue Keycard":-484206264,"Blueberries":-586342290,"Bolt Action Rifle":1588298435,"Bone Arrow":215754713,"Boots":-1549739227,"Bucket Helmet":850280505,"CCTV Camera":634478325,"Cable Tunnel":1835946060,"Ceiling Light":1142993169,"Chainsaw":1104520648,"Chair":1534542921,"Charcoal":-1938052175,"Clatter Helmet":968019378,"Cloth":-858312878,"Coffee Can Helmet":-803263829,"Coffin":573676040,"Combat Knife":2040726127,"Concrete Barricade":-1950721390,"Cooked Chicken":-1848736516,"Cooked Fish":1668129151,"Cooked Wolf Meat":813023040,"Counter":-216999575,"Crossbow":1965232394,"Crude Oil":-321733511,"Custom SMG":1796682209,"Diesel Fuel":1568388703,"Diving Fins":296519935,"Diving Mask":-113413047,"Diving Tank":-2022172587,"Door Controller":-502177121,"Double Barrel Shotgun":-765183617,"Electric Fuse":-629028935,"Electrical Branch":-1448252298,"Empty Propane Tank":-1673693549,"Explosive 5.56 Rifle Ammo":-1321651331,"Explosives":-592016202,"F1 Grenade":143803535,"Fire Arrow":14241751,"Flame Thrower":-1215753368,"Flame Turret":528668503,"Garage Door":-148794216,"Gears":479143914,"Ghost Costume":-1043618880,"Glowing Eyes":-690276911,"Granola Bar":-746030907,"Green Keycard":37122747,"Gun Powder":-265876753,"HV 5.56 Rifle Ammo":1712070256,"HV Pistol Ammo":-1691396643,"Handmade Shell":588596902,"Hatchet":-1252059217,"Hazmat Suit":1266491000,"Heavy Plate Helmet":1181207482,"Heavy Plate Jacket":-1102429027,"Heavy Plate Pants":-1778159885,"High External Stone Gate":-691113464,"High External Stone Wall":-967648160,"High External Wooden Gate":-335089230,"High External Wooden Wall":99588025,"High Quality Metal":317398316,"High Quality Metal Ore":-1982036270,"High Velocity Arrow":-1023065463,"High Velocity Rocket":-1841918730,"Holosight":442289265,"Hoodie":1751045826,"Hunting Bow":1443579727,"Improvised Balaclava":-2012470695,"Incendiary 5.56 Rifle Ammo":605467368,"Incendiary Pistol Bullet":51984655,"Incendiary Rocket":1638322904,"Jack O Lantern Angry":1242482355,"Jack O Lantern Happy":-1824943010,"Jacket":-1163532624,"Jackhammer":1488979457,"L96 Rifle":-778367295,"LR-300 Assault Rifle":-1812555177,"Ladder Hatch":1948067030,"Large Furnace":-1992717673,"Large Medkit":254522515,"Large Planter Box":1581210395,"Large Rechargable Battery":553270375,"Large Solar Panel":2090395347,"Laser Detector":-798293154,"Leather":1381010055,"Locker":-110921842,"Longsword":-1469578201,"Low Grade Fuel":-946369541,"M249":-2069578888,"M39 Rifle":28201841,"M92 Pistol":-852563019,"MLRS Aiming Module":343045591,"MLRS Rocket":-1843426638,"MP5A4":1318558775,"Mace":-1966748496,"Machete":-1137865085,"Medical Syringe":1079279582,"Memory Cell":-746647361,"Metal Barricade":1655650836,"Metal Blade":1882709339,"Metal Chest Plate":1110385766,"Metal Facemask":-194953424,"Metal Fragments":69511070,"Metal Ore":-4031221,"Metal Pipe":95950017,"Metal Spring":-1021495308,"Metal Vertical embrasure":-1199897172,"Metal horizontal embrasure":-1199897169,"Mining Quarry":-1411620422,"Muzzle Boost":-1405508498,"Muzzle Brake":1478091698,"Nailgun":1953903201,"Netting":1516985844,"Night Vision Goggles":-1518883088,"OR Switch":-1286302544,"Pants":237239288,"Pick Axe":-1302129395,"Pistol Bullet":785728077,"Pressure Pad":-2049214035,"Pump Shotgun":795371088,"Pure Max Health Tea":1712261904,"Pure Ore Tea":1729374708,"Pure Wood Tea":-557539629,"Python Revolver":1373971859,"Red Keycard":-1880870149,"Reinforced Window Bars":671706427,"Repair Bench":803222026,"Research Table":-1861522751,"Revolver":649912614,"Rifle Body":176787552,"Riot Helmet":671063303,"Road Sign Jacket":-2002277461,"Road Sign Kilt":1850456855,"Road Signs":1199391518,"Roadsign Gloves":-699558439,"Rocket":-742865266,"Rocket Launcher":442886268,"Root Combiner":-458565393,"Rope":1414245522,"Rug":-1985799200,"Rug Bear Skin":-1104881824,"SAM Ammo":-384243979,"SAM Site":-1009359066,"SMG Body":1230323789,"Salvaged Axe":-262590403,"Salvaged Cleaver":-1978999529,"Salvaged Hammer":-1506397857,"Salvaged Icepick":-1780802565,"Salvaged Shelves":1950721418,"Salvaged Sword":1326180354,"Sandbag Barricade":-559599960,"Satchel Charge":-1878475007,"Scrap":-932201673,"Semi Automatic Body":573926264,"Semi-Automatic Pistol":818877484,"Semi-Automatic Rifle":-904863145,"Sewing Kit":1234880403,"Sheet Metal":-1994909036,"Shirt":-2025184684,"Shorts":-1695367501,"Shotgun Trap":352499047,"Silencer":-1850571427,"Simple Handmade Sight":-855748505,"Simple Light":-282113991,"Small Generator":1849887541,"Small Oil Refinery":-1293296287,"Small Planter Box":1903654061,"Small Rechargable Battery":-692338819,"Snow Jacket - Red":-48090175,"Spas-12 Shotgun":-41440462,"Splitter":-563624462,"Stone Barricade":15388698,"Stones":-2099697608,"Sulfur":-1581843485,"Sulfur Ore":-1157596551,"Supply Signal":1397052267,"Surgeon Scrubs":-1785231475,"Survey Charge":1975934948,"Switch":1951603367,"Table":593465182,"Tactical Gloves":-1108136649,"Tank Top":1608640313,"Targeting Computer":1523195708,"Tarp":2019042823,"Tech Trash":73681876,"Test Generator":-295829489,"Thompson":-1758372725,"Timed Explosive Charge":1248356124,"Timer":665332906,"Triangle Ladder Hatch":2041899972,"Water Barrel":-1863559151,"Water Bucket":1424075905,"Waterpipe Shotgun":-1367281941,"Weapon Flashlight":952603248,"Weapon Lasersight":-132516482,"Wetsuit":-1101924344,"Wind Turbine":-1819763926,"Wood":-151838493,"Wood Shutters":-1023374709,"Wooden Arrow":-1234735557,"Wooden Ladder":-316250604,"Work Bench Level 1":1524187186,"Work Bench Level 2":-41896755,"Work Bench Level 3":-1607980696,"XOR Switch":1293102274};
+  var ITEMS_LC = null;
+  function itemImg(name) {
+    var n = String(name).trim();
+    if (/^https?:\/\//.test(n)) return n;
+    if (/^-?\d+$/.test(n)) return 'https://cdn.gamestores.app/img/games/rust/' + n + '.webp';
+    var p = CAT && CAT.byName[n.toLowerCase()];
+    if (p && p.img) return p.img;
+    if (!ITEMS_LC) { ITEMS_LC = {}; Object.keys(ITEMS).forEach(function (k) { ITEMS_LC[k.toLowerCase()] = ITEMS[k]; }); }
+    var id = ITEMS_LC[n.toLowerCase()];
+    return id != null ? 'https://cdn.gamestores.app/img/games/rust/' + id + '.webp' : '';
+  }
+  var DLG = null;
+  function dialog(title, html) {
+    if (!DLG) {
+      DLG = el('<dialog class="xr-dlg" aria-labelledby="xr-dlg-t"><div class="xr-dlg__head"><h3 class="xr-dlg__title" id="xr-dlg-t"></h3>' +
+        '<button type="button" class="xr-dlg__x" aria-label="Закрыть">' + icon('x') + '</button></div><div class="xr-dlg__body"></div></dialog>');
+      document.body.appendChild(DLG);
+      DLG.querySelector('.xr-dlg__x').addEventListener('click', function () { DLG.close(); });
+      DLG.addEventListener('click', function (e) { if (e.target === DLG) DLG.close(); });
+      // Esc закрывает только наше окно, окно товара под ним остаётся
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && DLG.open) { e.stopImmediatePropagation(); e.preventDefault(); DLG.close(); }
+      }, true);
+    }
+    DLG.querySelector('.xr-dlg__title').textContent = title;
+    DLG.querySelector('.xr-dlg__body').innerHTML = html;
+    if (DLG.showModal) { if (!DLG.open) DLG.showModal(); } else DLG.setAttribute('open', '');
+  }
+  function kitsHtml(kits) {
+    return kits.map(function (k) {
+      var j = 0;
+      return '<div class="xr-kit"><div class="xr-kit__head"><span class="xr-kit__name">' + esc(k.name) + '</span>' +
+        (k.every ? '<span class="xr-kit__every">' + esc(k.every) + '</span>' : '') + '</div><ul class="xr-kit__grid">' +
+        k.items.map(function (it) {
+          var src = itemImg(it[0]), label = /^https?:/.test(String(it[0])) ? '' : String(it[0]);
+          return '<li class="xr-kit__item" style="--i:' + (j++) + '" title="' + esc(label) + '">' + (src ? '<img src="' + esc(src) + '" alt="' + esc(label) + '" loading="lazy">' : '<span class="xr-kit__noimg">' + esc(label) + '</span>') +
+            '<span class="xr-kit__qty">×' + (num(it[1]) || it[1]) + '</span></li>';
+        }).join('') + '</ul></div>';
+    }).join('');
+  }
+  function moreHtml(rows) {
+    return '<ul class="xr-more">' + rows.map(function (r) {
+      if (r.length === 1 && /^https?:\/\/\S+\.(png|jpe?g|webp|gif)(\?\S*)?$/i.test(r[0])) return '</ul><img src="' + esc(r[0]) + '" alt=""><ul class="xr-more">';
+      return '<li><span>' + esc(r[0]) + '</span>' + (r[1] ? '<b>' + esc(r.slice(1).join(' | ')) + '</b>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function perkVal(v) {
+    var m = String(v).match(/^(.*?)\s+(#[0-9a-f]{6}|#[0-9a-f]{3})$/i);
+    return m ? '<span class="xr-perk__val" style="color:' + m[2] + '">' + esc(m[1]) + '</span>' : '<span class="xr-perk__val">' + esc(v) + '</span>';
+  }
+  // у товара один сервер — выбор сервера в окне не показываем
+  function oneServer() {
+    var m = document.querySelector('[data-modalproductid]');
+    if (!m || !CAT) return;
+    var p = CAT.prod[m.getAttribute('data-modalproductid')];
+    if (!p || (p.possibleServers || []).length > 1) return;
+    m.querySelectorAll('.productModalFormRow').forEach(function (r) {
+      if (r.querySelector('.Selector-module__dropDownWrapper') && !r.querySelector('input') && !r.hasAttribute('data-xr-hide')) r.setAttribute('data-xr-hide', '');
+    });
+  }
+  function perksModal() {
+    var m = document.querySelector('[data-modalproductid]');
+    if (!m || !CAT) return;
+    var id = m.getAttribute('data-modalproductid'), p = CAT.prod[id], meta = p && p.meta;
+    var has = !!(meta && (meta.perks.length || meta.kits.length));
+    var body = m.querySelector('.boxBody');
+    if (!body) return;
+    var mine = body.querySelector('.xr-phead');
+    if (mine && m.getAttribute('data-xr-perks') === id) return;
+    body.querySelectorAll('.xr-phead, .xr-perks-wrap').forEach(function (n) { n.remove(); });
+    m.classList.toggle('xr-modal-perks', has);
+    if (!has) { m.removeAttribute('data-xr-perks'); return; }
+    m.setAttribute('data-xr-perks', id);
+    var c = meta.color || '#b6ff3b';
+    var head = el('<div class="xr-phead" style="--c:' + esc(c) + (isLight(c) ? ';--ink:#0c1404' : '') + '">' +
+      '<img class="xr-phead__img" src="' + esc(p.img || XR.logo) + '" alt="">' +
+      '<div class="xr-phead__info">' + (meta.level ? meter(meta.level) : '') +
+      '<h2 class="xr-phead__title"' + (bareName(p).length > 9 ? ' data-long' : '') + '>' + esc(bareName(p)) + '</h2>' +
+      '<div class="xr-phead__row">' + (meta.term ? '<span class="xr-chip">' + esc(meta.term) + '</span>' : '') +
+      (meta.kits.length ? '<button type="button" class="xr-kits-btn" data-xr-liquid>' + icon('box') + 'Наборы (' + meta.kits.length + ')</button>' : '') + '</div></div></div>');
+    body.insertBefore(head, body.firstChild);
+    if (meta.perks.length) {
+      var list = el('<section class="xr-perks-wrap"><h3 class="xr-perks__title">Что даёт <span>' + meta.perks.length + '</span></h3><ul class="xr-perks">' + meta.perks.map(function (r, i) {
+        var right = r.more.length || /^подробнее$/i.test(r.val) ? '<button type="button" class="xr-perk__more" data-i="' + i + '">Подробнее</button>' : (r.val ? perkVal(r.val) : '');
+        return '<li class="xr-perk" style="--i:' + i + '"><span class="xr-perk__txt"><span class="xr-perk__name">' + esc(r.name) + '</span>' + (r.note ? '<span class="xr-perk__note">' + esc(r.note) + '</span>' : '') + '</span>' + right + '</li>';
+      }).join('') + '</ul></section>');
+      head.parentNode.insertBefore(list, head.nextSibling);
+      list.querySelectorAll('.xr-perk__more').forEach(function (b) {
+        b.addEventListener('click', function () { var r = meta.perks[+b.getAttribute('data-i')]; dialog(r.name, r.more.length ? moreHtml(r.more) : '<p class="xr-empty">Подробности скоро появятся.</p>'); });
+      });
+    }
+    var kb = head.querySelector('.xr-kits-btn');
+    if (kb) kb.addEventListener('click', function () { dialog('Наборы: ' + bareName(p) + (meta.term ? ', ' + meta.term : ''), kitsHtml(meta.kits)); });
+  }
+
+  // ---------- живой фон: пыль, знак радиации, искры (canvas под страницей) ----------
+  var RM = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var FX = (function () {
+    var cv, g, W = 0, H = 0, motes = [], sparks = [], P = { x: -1e4, y: -1e4 }, hot = null, raf = 0;
+    var LIME = '181,242,61', BRASS = '240,194,90', MINT = '143,232,160';
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+    function mote(any) {
+      var k = Math.random();
+      return { x: rnd(0, W), y: any ? rnd(0, H) : H + 8, r: rnd(.6, 2.2), vx: rnd(-.07, .07), vy: -rnd(.05, .3), ph: rnd(0, 6.3), c: k < .14 ? BRASS : k < .3 ? MINT : LIME };
+    }
+    function size() {
+      var d = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = window.innerWidth; H = window.innerHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0);
+      var want = Math.round(Math.min(120, W * H / 15000));
+      while (motes.length < want) motes.push(mote(true));
+      motes.length = want;
+      if (RM.matches) draw(0);
+    }
+    // огромный знак радиации водяным знаком: медленно вращается и уезжает вверх при прокрутке
+    function trefoil(t) {
+      var R = Math.max(W, H) * .3, x = W * .86, y = H * .32 - (window.scrollY || 0) * .12;
+      if (y < -R * 1.2) return;
+      g.save(); g.translate(x, y); g.rotate(t * .00004);
+      g.strokeStyle = 'rgba(' + LIME + ',.06)'; g.fillStyle = 'rgba(' + LIME + ',.018)'; g.lineWidth = 1.5;
+      for (var k = 0; k < 3; k++) {
+        var a = (k * 120 - 120) * Math.PI / 180, b = a + Math.PI / 3;
+        g.beginPath(); g.arc(0, 0, R, a, b); g.arc(0, 0, R * .3, b, a, true); g.closePath(); g.fill(); g.stroke();
+      }
+      g.beginPath(); g.arc(0, 0, R * .18, 0, 6.2832); g.fill(); g.stroke();
+      g.setLineDash([2, 12]); g.beginPath(); g.arc(0, 0, R * 1.1, 0, 6.2832); g.stroke(); g.setLineDash([]);
+      g.restore();
+    }
+    function emit() {
+      if (!hot || !hot.el.isConnected || Math.random() > .55) return;
+      var r = hot.el.getBoundingClientRect(), side = Math.random() * 4 | 0, x, y, nx = 0, ny = 0;
+      if (side === 0) { x = rnd(r.left, r.right); y = r.top; ny = -1; }
+      else if (side === 1) { x = r.right; y = rnd(r.top, r.bottom); nx = 1; }
+      else if (side === 2) { x = rnd(r.left, r.right); y = r.bottom; ny = 1; }
+      else { x = r.left; y = rnd(r.top, r.bottom); nx = -1; }
+      var v = rnd(.8, 2.6);
+      sparks.push({ x: x, y: y, vx: nx * v + rnd(-.6, .6), vy: ny * v + rnd(-.6, .6), l: 1, d: rnd(.015, .03), c: hot.c });
+    }
+    function draw(t) {
+      g.clearRect(0, 0, W, H);
+      trefoil(t);
+      g.globalCompositeOperation = 'lighter';
+      var near = P.x > -1e3;
+      if (near) {
+        var rg = g.createRadialGradient(P.x, P.y, 0, P.x, P.y, 220);
+        rg.addColorStop(0, 'rgba(' + LIME + ',.07)'); rg.addColorStop(1, 'rgba(' + LIME + ',0)');
+        g.fillStyle = rg; g.fillRect(P.x - 220, P.y - 220, 440, 440);
+      }
+      for (var i = 0; i < motes.length; i++) {
+        var m = motes[i], dx = P.x - m.x, dy = P.y - m.y, d = near ? Math.sqrt(dx * dx + dy * dy) : 1e9, k = d < 170 ? 1 - d / 170 : 0;
+        if (t) {
+          m.ph += .025;
+          // возле курсора пылинки встают на орбиты, как электроны вокруг ядра
+          m.x += m.vx + (-dy * .011 + dx * .0025) * k; m.y += m.vy + (dx * .011 + dy * .0025) * k;
+          if (m.y < -10 || m.x < -10 || m.x > W + 10) { motes[i] = mote(false); continue; }
+        }
+        var a = .2 + .3 * (.5 + .5 * Math.sin(m.ph)) + k * .6, r = m.r * (1 + k * .8);
+        g.fillStyle = 'rgba(' + m.c + ',' + a.toFixed(3) + ')';
+        g.beginPath(); g.arc(m.x, m.y, r, 0, 6.2832); g.fill();
+        if (m.r > 1.6) { g.fillStyle = 'rgba(' + m.c + ',' + (a * .16).toFixed(3) + ')'; g.beginPath(); g.arc(m.x, m.y, r * 4, 0, 6.2832); g.fill(); }
+      }
+      // искры — следы частиц, как в камере Вильсона
+      g.lineCap = 'round';
+      for (var j = sparks.length - 1; j >= 0; j--) {
+        var s = sparks[j];
+        s.x += s.vx; s.y += s.vy; s.vx *= .965; s.vy *= .965; s.l -= s.d;
+        if (s.l <= 0) { sparks.splice(j, 1); continue; }
+        g.strokeStyle = 'rgba(' + s.c + ',' + (s.l * .9).toFixed(3) + ')'; g.lineWidth = 1.6 * s.l + .4;
+        g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * 4, s.y - s.vy * 4); g.stroke();
+      }
+      g.globalCompositeOperation = 'source-over';
+    }
+    function loop(t) { raf = 0; if (document.hidden) return; emit(); draw(t || 1); raf = requestAnimationFrame(loop); }
+    function start() { if (!raf && !RM.matches && !document.hidden) raf = requestAnimationFrame(loop); }
+    return {
+      init: function () {
+        if (cv && cv.isConnected) return;
+        cv = document.createElement('canvas'); cv.className = 'xr-fx'; cv.setAttribute('aria-hidden', 'true');
+        document.body.insertBefore(cv, document.body.firstChild); g = cv.getContext('2d');
+        if (!g) return;
+        size(); window.addEventListener('resize', size);
+        window.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') { P.x = e.clientX; P.y = e.clientY; } }, { passive: true });
+        document.addEventListener('pointerout', function (e) { if (!e.relatedTarget) { P.x = P.y = -1e4; } });
+        document.addEventListener('visibilitychange', start);
+        if (RM.addEventListener) RM.addEventListener('change', function () { if (RM.matches) draw(0); else start(); });
+        if (RM.matches) draw(0); else start();
+      },
+      hot: function (node, color) { hot = node ? { el: node, c: color } : null; },
+      burst: function (x, y, color, n) {
+        if (RM.matches || !g) return;
+        for (var i = 0; i < n; i++) { var a = rnd(0, 6.2832), v = rnd(2, 10); sparks.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, d: rnd(.012, .024), c: color }); }
+        start();
+      }
+    };
+  })();
+  function rgb(hex) {
+    var h = String(hex || '').replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
+    return /^[0-9a-f]{6}$/i.test(h) ? [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }).join(',') : '181,242,61';
+  }
+
+  // ---------- курсор: наклон и блик привилегий, заливка соцсетей, параллакс обложки ----------
+  var FINE = window.matchMedia('(hover: hover) and (pointer: fine)');
+  var tiltCard = null, hotNode = null;
+  function untilt(c) { if (!c) return; c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); c.removeAttribute('data-xr-tilt'); }
+  function pointer(e) {
+    if (e.pointerType === 'touch' || !FINE.matches) return;
+    var t = e.target && e.target.closest ? e.target : null;
+    var card = t && t.closest('.Product-module__wrapper[data-xr-kind="priv"]'), soc = t && t.closest('.xr-soc__a');
+    if (card !== tiltCard) { untilt(tiltCard); tiltCard = card; }
+    var node = card || soc || null;
+    if (node !== hotNode) {
+      hotNode = node;
+      FX.hot(node, node ? rgb(card ? card.style.getPropertyValue('--c') : { ds: '#5865f2', vk: '#0077ff', tg: '#2aabee' }[soc.getAttribute('data-net')]) : null);
+    }
+    if (card) {
+      var r = card.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+      card.style.setProperty('--mx', (px * 100).toFixed(1) + '%'); card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+      if (!RM.matches) {
+        card.style.setProperty('--rx', ((px - .5) * 10).toFixed(2) + 'deg'); card.style.setProperty('--ry', ((.5 - py) * 8).toFixed(2) + 'deg');
+        if (!card.hasAttribute('data-xr-tilt')) card.setAttribute('data-xr-tilt', '');
+      }
+    }
+    if (soc) { var q = soc.getBoundingClientRect(); soc.style.setProperty('--mx', (e.clientX - q.left) + 'px'); soc.style.setProperty('--my', (e.clientY - q.top) + 'px'); }
+    var bfx = document.querySelector('.xr-bfx');
+    if (bfx && !RM.matches) {
+      var b = bfx.getBoundingClientRect();
+      if (e.clientY < b.bottom + 200) {
+        var ox = Math.max(-1, Math.min(1, (e.clientX - b.left - b.width / 2) / (b.width / 2))), oy = Math.max(-1, Math.min(1, (e.clientY - b.top - b.height / 2) / (b.height / 2)));
+        bfx.style.setProperty('--px', (ox * -14).toFixed(1) + 'px'); bfx.style.setProperty('--py', (oy * -9).toFixed(1) + 'px');
+      }
+    }
+  }
+  // волна излучения от кнопки «Купить» на весь экран и сноп искр
+  function wave(x, y) {
+    if (RM.matches) return;
+    var W = window.innerWidth, H = window.innerHeight, s = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) / 20;
+    ['', ' xr-wave--2'].forEach(function (m) {
+      var w = el('<div class="xr-wave' + m + '" aria-hidden="true"></div>');
+      w.style.left = x + 'px'; w.style.top = y + 'px'; w.style.setProperty('--s', s.toFixed(1));
+      document.body.appendChild(w); setTimeout(function () { w.remove(); }, 1800);
+    });
+    FX.burst(x, y, '181,242,61', 70);
+  }
+  function press(e) {
+    var t = e.target && e.target.closest ? e.target : null;
+    var b = t && t.closest('[data-xr-liquid]');
+    if (b) {
+      var r = b.getBoundingClientRect();
+      b.style.setProperty('--qx', (e.clientX - r.left) + 'px'); b.style.setProperty('--qy', (e.clientY - r.top) + 'px');
+      b.removeAttribute('data-xr-rip'); void b.offsetWidth; b.setAttribute('data-xr-rip', '');
+    }
+    var buy = t && t.closest('.ModalLayout-module__modal .Button-module__accent');
+    if (buy && !(buy.previousElementSibling && buy.previousElementSibling.classList.contains('Button-module__accent'))) wave(e.clientX, e.clientY);
+  }
+
+  function apply() {
+    FX.init();
+    mark();
+    setVars();
+    hero();
+    nav();
+    loadCatalog();
+    prices();
+    cards();
+    cats();
+    perksModal();
+    oneServer();
+  }
+
+  // шаблон на React перерисовывает блоки: следим и возвращаем свои
+  var queued = false;
+  function later() { if (queued) return; queued = true; setTimeout(function () { queued = false; apply(); }, 30); }
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true, characterData: true });
+  document.addEventListener('click', later, true);
+  document.addEventListener('pointermove', pointer, { passive: true });
+  document.addEventListener('pointerdown', press, true);
+  if (MOB.addEventListener) MOB.addEventListener('change', hero);
+  apply();
+})();
