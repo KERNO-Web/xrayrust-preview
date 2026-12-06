@@ -1,5 +1,7 @@
 <!doctype html><html lang="ru"><head><script>(function(){
 var BASE=location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'');
+var HOME=location.pathname+location.search,T=0,K=setInterval(function(){T++;
+if(location.pathname==='/'&&HOME!=='/'){history.replaceState(history.state,'',HOME);clearInterval(K);}if(T>40)clearInterval(K);},150);
 var KNOWN=["info","player.info","products.list","widgets.list","widgets.monitoring"];
 function map(u){var m=String(u).match(/\/api\/v1\/([\w.]+)/);if(!m)return null;
 return BASE+'api/'+(KNOWN.indexOf(m[1])>=0?m[1]:'_empty')+'.json';}

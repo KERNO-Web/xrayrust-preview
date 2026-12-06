@@ -4,9 +4,9 @@
 (function () {
   var XR = {
     // картинки: лого (квадрат), баннер на ПК (широкий) и на телефоне (4:3)
-    logo: 'assets/logo.webp',
-    banner: 'assets/banner-wide.webp',
-    bannerMobile: 'assets/banner-mobile.webp',
+    logo: 'C:/Program Files/Git/xrayrust-preview/assets/logo.webp',
+    banner: 'C:/Program Files/Git/xrayrust-preview/assets/banner-wide.webp',
+    bannerMobile: 'C:/Program Files/Git/xrayrust-preview/assets/banner-mobile.webp',
 
     // подпись под названием магазина в шапке
     tagline: 'Донат-магазин',
