@@ -98,25 +98,16 @@ body::after {
 [data-xr-ico]::before { content: ""; flex: none; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
 .xr-empty { margin: 0; font: 500 14px/1.45 var(--xr-ui); color: var(--xr-mute); }
 
-/* жидкость: поднимается снизу при наведении, по верху бежит волна */
-[data-xr-liquid] { position: relative; isolation: isolate; overflow: hidden; }
+/* заливка «сканером»: при наведении слева направо проходит яркая полоса и оставляет заливку */
+[data-xr-liquid] { position: relative; isolation: isolate; overflow: hidden; transition: transform .15s var(--ease), color .3s, border-color .3s, box-shadow .3s; }
 [data-xr-liquid]::before {
-  content: ""; position: absolute; z-index: -1; left: -10%; right: -10%; top: 100%; height: 160%;
-  background: var(--fill, var(--xr-acid-hi));
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14'%3E%3Cpath d='M0 7 Q15 0 30 7 T60 7 T90 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") 0 0 / 120px 14px repeat-x, linear-gradient(#000, #000) 0 13px / 100% 100% no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14'%3E%3Cpath d='M0 7 Q15 0 30 7 T60 7 T90 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") 0 0 / 120px 14px repeat-x, linear-gradient(#000, #000) 0 13px / 100% 100% no-repeat;
-  transition: top .6s var(--ease);
-  animation: xr-wave 1.6s linear infinite;
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; width: calc(100% + 14px); height: auto; flex: none;
+  -webkit-mask: none; mask: none; border-radius: 0;
+  background: linear-gradient(90deg, var(--fill, var(--xr-acid-hi)) calc(100% - 14px), rgba(255, 255, 255, .9) calc(100% - 5px), transparent);
+  transform: translateX(-100%); transition: transform .55s var(--ease);
 }
-@keyframes xr-wave { to { -webkit-mask-position: 120px 0, 0 13px; mask-position: 120px 0, 0 13px; } }
-@media (hover: hover) { [data-xr-liquid]:hover::before { top: -18%; } }
-/* круг от нажатия */
-[data-xr-liquid]::after {
-  content: ""; position: absolute; z-index: -1; left: var(--qx, 50%); top: var(--qy, 50%); width: 12px; height: 12px; margin: -6px 0 0 -6px;
-  border-radius: 50%; background: rgba(255, 255, 255, .55); opacity: 0; pointer-events: none;
-}
-[data-xr-liquid][data-xr-rip]::after { animation: xr-rip .6s var(--ease); }
-@keyframes xr-rip { from { opacity: .9; transform: scale(0); } to { opacity: 0; transform: scale(28); } }
+@media (hover: hover) { [data-xr-liquid]:hover::before { transform: translateX(0); } }
+[data-xr-liquid]:active { transform: scale(.97); }
 
 /* «Сайт создан в системе GameStores»: платформа держит подпись поверх всего (z-index 49) и грозит блокировкой,
    если она станет нечитаемой. Положение и размер не трогаем, только цвет текста */
@@ -188,6 +179,7 @@ body::after {
   height: 42px; min-width: 48px; border-radius: 999px; background: rgba(255, 255, 255, .05); border: 1px solid var(--xr-line);
   font: 600 13px/1 var(--xr-ui); color: var(--xr-dim);
 }
+.LangSwitcher-module__wrapper { display: none !important; }
 .LangSwitcher-module__list { background: var(--xr-bg-2); border: 1px solid var(--xr-line-2); border-radius: var(--r-sm); overflow: hidden; }
 .PlayerMenuMobile-module__mobileMenuBtn { display: none; }
 
@@ -238,7 +230,8 @@ body::after {
 .xr-mon__list { display: flex; flex-direction: column; gap: 10px; }
 /* сервер как у Time Rust: имя, «N из M игроков», «Подключаются», полоса, кнопка */
 .xr-srv { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--r); background: var(--xr-well); border: 1px solid var(--xr-line); }
-.xr-srv__name { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 14px/1.25 var(--xr-display); color: var(--xr-text); overflow-wrap: anywhere; }
+.xr-srv__name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0; font: 700 14px/1.25 var(--xr-display); color: var(--xr-text); overflow-wrap: anywhere; }
+.xr-srv__tag { flex: none; padding: 3px 5px; border-radius: 6px; border: 1px solid rgba(181, 242, 61, .45); font: 700 10px/1 var(--xr-display); letter-spacing: 0; color: var(--xr-acid); white-space: nowrap; }
 .xr-srv__ico { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--xr-acid); color: var(--xr-acid-ink); box-shadow: 0 0 14px -4px var(--xr-glow); }
 .xr-srv__ico .xr-i { width: 17px; height: 17px; animation: xr-rot 9s linear infinite; }
 @keyframes xr-rot { to { transform: rotate(360deg); } }
@@ -397,28 +390,30 @@ body::after {
   display: inline; min-width: 0; height: auto; background: none; border-radius: 0; font: 600 12px/1 var(--xr-ui); color: inherit; opacity: .7;
 }
 
-/* категории: капсулы с круглой картинкой */
-.Categories-module__categories { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin: 0 0 14px; padding: 0; }
+/* категории: плашки как у Time Rust — название слева, картинка предмета справа, наполовину за краем */
+.Categories-module__categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; margin: 0 0 14px; padding: 0; }
 .Categories-module__category {
-  display: inline-flex; align-items: center; gap: 8px; width: auto; height: 42px; margin: 0; padding: 0 14px 0 5px;
-  background: var(--xr-card); border: 1px solid var(--xr-line); border-radius: 999px;
-  font: 600 13px/1 var(--xr-ui); white-space: nowrap; color: var(--xr-dim);
+  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; justify-content: flex-start; min-width: 0; width: auto; height: 46px; margin: 0; padding: 0 22px 0 12px;
+  background: linear-gradient(100deg, var(--xr-card) 55%, rgba(255, 255, 255, .07)); border: 1px solid var(--xr-line); border-radius: 12px;
+  font: 600 11.5px/1 var(--xr-ui); letter-spacing: .02em; text-transform: uppercase; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); white-space: nowrap; text-align: left; color: var(--xr-dim);
   transition: color .25s, background .25s, border-color .25s, box-shadow .25s;
 }
 .Categories-module__category::before {
-  content: ""; flex: none; width: 31px; height: 31px; border-radius: 50%;
-  background: var(--xr-cat, none) center / 76% no-repeat, rgba(255, 255, 255, .06);
-  transition: transform .4s var(--spring);
+  content: ""; position: absolute; z-index: -1; right: -8px; top: 50%; width: 52px; height: 52px; margin-top: -26px; pointer-events: none;
+  background: var(--xr-cat, none) center / contain no-repeat; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .55));
+  transform: rotate(-16deg); transition: transform .45s var(--spring), filter .3s;
 }
-.Categories-module__category:hover, .Categories-module__category:focus { color: var(--xr-text); border-color: var(--xr-line-2); }
-.Categories-module__category:hover::before { transform: rotate(-12deg) scale(1.12); }
-.Categories-module__category.Categories-module__active { color: var(--xr-acid-ink); background: var(--xr-acid); border-color: transparent; box-shadow: 0 0 24px -8px var(--xr-glow); }
-.Categories-module__category.Categories-module__active::before { background-color: rgba(11, 26, 5, .14); }
-/* на лайме текст всегда тёмный: и при наведении, и при фокусе, и у вложенных подписей */
+.Categories-module__category:hover, .Categories-module__category:focus-visible { color: var(--xr-text); border-color: var(--xr-line-2); }
+.Categories-module__category:hover::before { transform: translateX(-5px) rotate(-4deg) scale(1.1); }
 .Categories-module__categories .Categories-module__category.Categories-module__active,
 .Categories-module__categories .Categories-module__category.Categories-module__active:hover,
-.Categories-module__categories .Categories-module__category.Categories-module__active:focus,
-.Categories-module__categories .Categories-module__category.Categories-module__active *,
+.Categories-module__categories .Categories-module__category.Categories-module__active * {
+  color: var(--xr-acid); border-color: rgba(181, 242, 61, .55);
+  background: linear-gradient(100deg, rgba(181, 242, 61, .2), rgba(181, 242, 61, .05)); box-shadow: inset 0 0 22px -8px var(--xr-glow), 0 0 22px -12px var(--xr-glow);
+}
+.Categories-module__categories .Categories-module__category.Categories-module__active * { background: none; box-shadow: none; border: 0; }
+.Categories-module__category.Categories-module__active::before { filter: drop-shadow(0 0 10px rgba(181, 242, 61, .55)) drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); }
+/* на лайме текст всегда тёмный: и при наведении, и у вложенных подписей */
 .Servers-module__servers .Servers-module__server[class*="active"], .Servers-module__servers .Servers-module__server[class*="active"] * { color: var(--xr-acid-ink); }
 
 /* поиск */
@@ -455,21 +450,15 @@ body::after {
   font: 600 12.5px/1.35 var(--xr-ui); color: var(--xr-text); text-align: center;
 }
 .Product-module__price {
-  --fill: var(--c); order: 3; align-self: end; display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; margin: 0; padding: 0 10px;
+  --fill: var(--c); order: 3; align-self: end; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 30px; margin: 0; padding: 0 10px;
   position: relative; isolation: isolate; overflow: hidden; inset: auto;
   box-sizing: border-box; background: var(--xr-well); border-radius: 10px; font: 700 12px/1 var(--xr-display); color: var(--xr-text);
   transition: color .35s;
 }
 .Product-module__price::before {
-  content: ""; position: absolute; z-index: -1; left: -10%; right: -10%; top: 100%; height: 160%; background: var(--fill);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14'%3E%3Cpath d='M0 7 Q15 0 30 7 T60 7 T90 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") 0 0 / 120px 14px repeat-x, linear-gradient(#000, #000) 0 13px / 100% 100% no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14'%3E%3Cpath d='M0 7 Q15 0 30 7 T60 7 T90 7 T120 7 V14 H0Z'/%3E%3C/svg%3E") 0 0 / 120px 14px repeat-x, linear-gradient(#000, #000) 0 13px / 100% 100% no-repeat;
-  transition: top .55s var(--ease); animation: xr-wave 1.6s linear infinite;
-}
-.Product-module__price::after {
-  content: ""; order: 2; margin-left: auto; width: 16px; height: 16px; flex: none; background: currentColor; opacity: .55; transition: transform .35s var(--spring), opacity .3s;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M5 12h14M13 18l6-6M13 6l6 6'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M5 12h14M13 18l6-6M13 6l6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; width: calc(100% + 14px);
+  background: linear-gradient(90deg, var(--fill) calc(100% - 14px), rgba(255, 255, 255, .9) calc(100% - 5px), transparent);
+  transform: translateX(-100%); transition: transform .5s var(--ease);
 }
 .Product-module__oldPrice { order: 1; font: 500 12px/1 var(--xr-ui); color: var(--xr-mute); text-decoration: line-through; }
 .Product-module__discount {
@@ -487,8 +476,7 @@ body::after {
   .Product-module__wrapper[data-xr-kind="item"]:hover { transform: translateY(-5px); }
   .Product-module__wrapper:hover .Product-module__img { transform: scale(1.1) rotate(-6deg); }
   .Product-module__wrapper:hover .Product-module__price { color: var(--ink, var(--xr-acid-ink)); }
-  .Product-module__wrapper:hover .Product-module__price::before { top: -18%; }
-  .Product-module__wrapper:hover .Product-module__price::after { opacity: 1; transform: translateX(3px); }
+  .Product-module__wrapper:hover .Product-module__price::before { transform: translateX(0); }
   .Product-module__wrapper:hover .Product-module__oldPrice { color: inherit; opacity: .6; }
 }
 
@@ -519,7 +507,25 @@ body::after {
 }
 .Product-module__wrapper[data-xr-kind="priv"] .Product-module__name { position: absolute !important; width: 1px; height: 1px; min-height: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .Product-module__wrapper[data-xr-kind="priv"] .Product-module__price { grid-column: 1; grid-row: 3; }
-.Product-module__wrapper[data-xr-kind="priv"] .Product-module__discount { left: auto; right: 10px; top: 10px; }
+.Product-module__wrapper[data-xr-kind="priv"] .Product-module__discount { left: 10px; right: auto; top: 24px; }
+/* справа сверху светится полоска, при наведении раскрывается в «На 7 дней» */
+.xr-days {
+  position: absolute; z-index: 3; right: 10px; top: 10px; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  height: 7px; max-width: 28px; min-width: 28px; padding: 0; overflow: hidden; border-radius: 999px;
+  background: color-mix(in srgb, var(--c) 55%, #fff); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 85%, transparent), 0 0 4px rgba(255, 255, 255, .8);
+  transition: max-width .45s var(--ease), height .3s var(--ease), padding .3s var(--ease), background .3s;
+}
+.xr-days span { white-space: nowrap; font: 700 11px/1 var(--xr-ui); color: #0c1404; opacity: 0; transition: opacity .2s; }
+@media (hover: hover) {
+  .Product-module__wrapper:hover .xr-days { height: 24px; max-width: 130px; padding: 0 10px; background: var(--c); }
+  .Product-module__wrapper:hover .xr-days span { opacity: 1; transition-delay: .12s; }
+}
+/* на телефоне наведения нет: дни видны сразу, а строка срока под именем не нужна */
+@media (hover: none) {
+  .xr-days { height: 22px; max-width: none; padding: 0 9px; background: var(--c); }
+  .xr-days span { opacity: 1; }
+  .xr-pc__term { display: none; }
+}
 .xr-pc { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; margin: 0 0 8px; text-align: center; }
 .xr-meter { position: absolute; left: 10px; top: 12px; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 12px; gap: 3px; height: 5px; }
 .xr-meter i { border-radius: 3px; background: rgba(255, 255, 255, .12); }
@@ -685,14 +691,6 @@ body::after {
 .xr-more li b { font-weight: 600; color: var(--xr-acid); }
 .xr-more img { display: block; max-width: 100%; margin: 0 auto; border-radius: var(--r-sm); }
 
-/* волна излучения по экрану после нажатия «Купить» */
-.xr-wave {
-  position: fixed; z-index: 100002; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; pointer-events: none;
-  border: 2px solid var(--xr-acid); box-shadow: 0 0 40px 8px var(--xr-glow), inset 0 0 30px var(--xr-glow);
-  animation: xr-shock 1.1s cubic-bezier(.1, .7, .3, 1) forwards;
-}
-.xr-wave--2 { border-width: 1px; animation-duration: 1.5s; animation-delay: .12s; opacity: 0; }
-@keyframes xr-shock { 0% { opacity: 1; transform: scale(0); } 100% { opacity: 0; transform: scale(var(--s, 60)); } }
 
 /* уведомление */
 .xr-toast {
@@ -761,7 +759,7 @@ body::after {
   .xr-top .Header-module__wrapper { height: 62px; }
   .Header-module__logo { font-size: 15px; gap: 10px; }
   .Header-module__logo::before { width: 40px; height: 40px; }
-  .xr-top .PlayerMenu-module__loginLink { height: 40px; padding: 0 14px; font-size: 12px; margin-left: auto; }
+  .xr-top .PlayerMenu-module__wrapper > .PlayerMenu-module__loginLink { height: 40px; padding: 0 13px; font: 700 13px/1 var(--xr-ui); margin-left: auto; white-space: nowrap; }
   .xr-hero { padding-top: 14px; }
   #root > :is(.Index-module__wrapper, .Support-module__wrapper) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "soc" "dose" "bonus" "shop"; gap: 10px; padding-top: 10px; }
   .Index-module__wrapper > .Shop-module__wrapper { margin-top: 18px; }
@@ -778,8 +776,9 @@ body::after {
   .xr-dose, .xr-bonus { padding: 16px; gap: 12px; }
   .Servers-module__servers { display: flex; width: 100%; box-sizing: border-box; }
   .Servers-module__server { flex: 1; justify-content: center; padding: 0 10px; font-size: 12px; }
-  .Categories-module__categories { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: calc(-1 * var(--xr-pad)); margin-right: calc(-1 * var(--xr-pad)); padding: 0 var(--xr-pad); }
-  .Categories-module__category { flex: none; }
+  .Categories-module__categories { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: calc(-1 * var(--xr-pad)); margin-right: calc(-1 * var(--xr-pad)); padding: 0 var(--xr-pad); }
+  .Categories-module__category { flex: none; min-width: 0; height: 42px; padding-right: 46px; text-shadow: none; }
+  .Categories-module__category::before { width: 46px; height: 46px; margin-top: -23px; }
   .Products-module__wrapper { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .Product-module__wrapper { padding: 10px; border-radius: 16px; }
   .Product-module__wrapper[data-xr-kind="priv"] { transform: none; }
@@ -823,13 +822,13 @@ html[data-xr-scrolled] .xr-top .Header-module__wrapper { height: 64px; }
   .Product-module__wrapper[data-xr-kind="priv"][data-xr-tap] .Product-module__img { transform: none; animation: xr-xray .8s ease-out both; }
   .Product-module__wrapper[data-xr-kind="priv"][data-xr-tap]::after { animation: xr-scan .8s var(--ease) both; }
   .Product-module__wrapper[data-xr-tap] .Product-module__price { color: var(--ink, var(--xr-acid-ink)); }
-  .Product-module__wrapper[data-xr-tap] .Product-module__price::before { top: -18%; transition-duration: .35s; }
+  .Product-module__wrapper[data-xr-tap] .Product-module__price::before { transform: translateX(0); transition-duration: .35s; }
   /* соцсеть: цвет площадки разливается из точки касания */
   .xr-soc__a[data-xr-tap]::before { transform: translate(-50%, -50%) scale(1); transition-duration: .4s; }
   .xr-soc__a[data-xr-tap] .xr-soc__ico { background: #fff; color: var(--b); }
   .xr-soc__a[data-xr-tap] .xr-soc__go { background: rgba(0, 0, 0, .22); color: #fff; }
   /* кнопки наливаются по касанию, а не по наведению */
-  [data-xr-liquid]:active::before { top: -18%; transition-duration: .3s; }
+  [data-xr-liquid]:active::before { transform: translateX(0); transition-duration: .3s; }
   .xr-copy:active { color: var(--xr-acid-ink); border-color: transparent; }
 }
 @keyframes xr-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
@@ -860,7 +859,7 @@ html[data-xr-scrolled] .xr-top .Header-module__wrapper { height: 64px; }
   .xr-top .PlayerMenu-module__balance { flex: 1 0 auto; text-transform: none; font: 600 14px/1.2 var(--xr-ui); color: var(--xr-text); letter-spacing: 0; }
   .xr-top-social { display: none; }
   .xr-top .PlayerMenu-module__wrapper { flex-wrap: wrap; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--xr-line); }
-  .xr-top .PlayerMenu-module__loginLink, .xr-top .PlayerMenu-module__wrapper > a { flex: 1; justify-content: center; height: 46px; }
+  .xr-top .PlayerMenu-module__loginLink, .xr-top .PlayerMenu-module__wrapper > a { flex: 1; justify-content: center; height: 48px; font-size: 14px; }
 }
 /* ---------- поддержка (/support): тикеты GameStores в нашей сетке ----------
    Компьютер: слева шапка-колонка, в центре обращения, справа сервер и бонусы. Уже — обращения первыми, блоки под ними */

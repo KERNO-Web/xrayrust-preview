@@ -9,7 +9,10 @@
     bannerMobile: '/xrayrust-preview/assets/banner-mobile.webp',
 
     // подпись под названием магазина в шапке
-    tagline: 'Донат-магазин',
+    tagline: 'Игровой магазин',
+
+    // надпись на кнопке входа
+    loginText: 'Авторизация',
 
     // бонусы при пополнении (сами бонусы включаются в панели GameStores, здесь только табличка). Пусто = полосы нет
     bonuses: [['от 500 ₽', '+15%'], ['от 1000 ₽', '+20%'], ['от 1500 ₽', '+30%']],
@@ -270,6 +273,11 @@
       else if (/сайт|site|форум/.test(t)) ico = 'world';
       if (a.getAttribute('data-xr-ico') !== ico) a.setAttribute('data-xr-ico', ico);
     });
+    // выбора языка нет (CSS), кнопка входа — одна большая плашка «Авторизация». Меняем только текст, ссылку шаблона не трогаем
+    document.querySelectorAll('.PlayerMenu-module__loginLink, .PlayerMenuMobile-module__loginLink').forEach(function (a) {
+      var t = [].filter.call(a.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); })[0];
+      if (t && t.nodeValue !== XR.loginText) t.nodeValue = XR.loginText;
+    });
     var logo = document.querySelector('.Header-module__logo');
     if (logo && XR.tagline && !logo.querySelector('.xr-brand-sub')) {
       // текст названия в отдельной обёртке, чтобы подпись встала под ним
@@ -338,7 +346,10 @@
     body.innerHTML = list.map(function (s, i) {
       var max = s.playersMax || 0, on = s.players || 0, pct = max ? Math.min(100, on / max * 100) : 0;
       var join = (s.playersJoining || 0) + (s.playersInQueue || 0);
-      return '<div class="xr-srv"><p class="xr-srv__name"><span class="xr-srv__ico">' + icon('rad') + '</span><span>' + esc(s.name) + '</span></p>' +
+      // «XRAY RUST #1 [ MAX 4 ]»: то, что в квадратных скобках, — меткой рядом с именем
+      var nm = String(s.name || '').match(/^(.*?)\s*\[\s*([^\]]+?)\s*\]\s*$/);
+      return '<div class="xr-srv"><p class="xr-srv__name"><span class="xr-srv__ico">' + icon('rad') + '</span><span>' + esc(nm ? nm[1] : s.name) + '</span>' +
+        (nm ? '<span class="xr-srv__tag">' + esc(nm[2]) + '</span>' : '') + '</p>' +
         '<p class="xr-srv__row">' + icon('users') + '<b class="xr-srv__on">' + on + '</b><span>из ' + max + ' ' + plural(max, 'игрока', 'игроков', 'игроков') + '</span></p>' +
         '<p class="xr-srv__row">' + icon('join') + '<span class="xr-srv__q">Подключаются — ' + join + '</span></p>' +
         '<div class="xr-bar" aria-hidden="true"><i class="xr-bar__val" data-v="' + pct.toFixed(1) + '"' + (first ? '' : ' style="width:' + pct.toFixed(1) + '%"') + '></i></div>' +
@@ -421,8 +432,9 @@
       card.setAttribute('data-xr-id', key);
       var kind = p && p.type !== 'item' && !/cdn\.gamestores\.app\/img\/games\//.test(p.img || '') ? 'priv' : 'item';
       card.setAttribute('data-xr-kind', kind);
-      var m = p && p.meta, old = card.querySelector('.xr-pc');
+      var m = p && p.meta, old = card.querySelector('.xr-pc'), oldD = card.querySelector('.xr-days');
       if (old) old.remove();
+      if (oldD) oldD.remove();
       card.removeAttribute('data-level'); card.removeAttribute('data-top');
       card.style.removeProperty('--c'); card.style.removeProperty('--ink');
       if (kind !== 'priv' || !p) return;
@@ -435,6 +447,8 @@
         '<span class="xr-pc__name"' + (bareName(p).length > 9 ? ' data-long' : '') + '>' + esc(bareName(p)) + '</span>' +
         (m && m.term ? '<span class="xr-pc__term">' + esc(m.term) + '</span>' : '') +
         '<span class="xr-pc__more">Что внутри' + icon('arrow') + '</span></div>'));
+      // справа сверху — полоска, при наведении «На 7 дней»
+      if (m && m.term) card.appendChild(el('<span class="xr-days" aria-hidden="true"><span>' + esc(/^\d/.test(m.term) ? 'На ' + m.term : m.term) + '</span></span>'));
     });
   }
   function cats() {
@@ -694,25 +708,13 @@
     }
     if (soc) { var q = soc.getBoundingClientRect(); soc.style.setProperty('--mx', (e.clientX - q.left) + 'px'); soc.style.setProperty('--my', (e.clientY - q.top) + 'px'); }
   }
-  // волна излучения от кнопки «Купить» на весь экран и сноп искр
+  // после «Купить» от кнопки разлетается сноп искр
   function wave(x, y) {
     if (RM.matches) return;
-    var W = window.innerWidth, H = window.innerHeight, s = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) / 20;
-    ['', ' xr-wave--2'].forEach(function (m) {
-      var w = el('<div class="xr-wave' + m + '" aria-hidden="true"></div>');
-      w.style.left = x + 'px'; w.style.top = y + 'px'; w.style.setProperty('--s', s.toFixed(1));
-      document.body.appendChild(w); setTimeout(function () { w.remove(); }, 1800);
-    });
     FX.burst(x, y, '181,242,61', 70);
   }
   function press(e) {
     var t = e.target && e.target.closest ? e.target : null;
-    var b = t && t.closest('[data-xr-liquid]');
-    if (b) {
-      var r = b.getBoundingClientRect();
-      b.style.setProperty('--qx', (e.clientX - r.left) + 'px'); b.style.setProperty('--qy', (e.clientY - r.top) + 'px');
-      b.removeAttribute('data-xr-rip'); void b.offsetWidth; b.setAttribute('data-xr-rip', '');
-    }
     var buy = t && t.closest('.ModalLayout-module__modal .Button-module__accent');
     var main = buy && !(buy.previousElementSibling && buy.previousElementSibling.classList.contains('Button-module__accent'));
     if (main) wave(e.clientX, e.clientY);
