@@ -162,7 +162,7 @@ body::after {
 }
 .xr-top :is(.HeaderNav-module__link, .SupportLink-module__link)::before, .xr-top :is(.HeaderNav-module__link, .SupportLink-module__link)::after { display: none; }
 .xr-top :is(.HeaderNav-module__link, .SupportLink-module__link):hover { color: var(--xr-text); background: rgba(255, 255, 255, .06); }
-.xr-top [data-xr-cur] { color: var(--xr-acid); }
+.xr-top [data-xr-cur], .xr-top [data-xr-cur]:hover { color: var(--xr-acid); }
 /* число новых ответов поддержки у пункта меню */
 :root .SupportLink-module__supportCount {
   display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 8px; border-radius: 999px; box-sizing: border-box;
@@ -854,7 +854,7 @@ html[data-xr-scrolled] .xr-top .Header-module__wrapper { height: 64px; }
   .xr-top .HeaderNav-module__wrapper { flex-direction: column; align-items: stretch; gap: 2px; }
   .xr-top :is(.HeaderNav-module__link, .SupportLink-module__link) { gap: 12px; height: 46px; padding: 0 14px; border-radius: 14px; font-size: 15px; text-transform: none; }
   .xr-top :is(.HeaderNav-module__link, .SupportLink-module__link)[data-xr-ico]::before { display: block; position: static; width: 20px; height: 20px; }
-  .xr-top [data-xr-cur] { color: var(--xr-acid); background: rgba(181, 242, 61, .09); }
+  .xr-top [data-xr-cur], .xr-top [data-xr-cur]:hover { color: var(--xr-acid); background: rgba(181, 242, 61, .09); }
   .xr-top .SupportLink-module__supportCount { margin-left: auto; }
   .xr-top .PlayerMenu-module__profileLink { flex-basis: 100%; }
   .xr-top .PlayerMenu-module__balance { flex: 1 0 auto; text-transform: none; font: 600 14px/1.2 var(--xr-ui); color: var(--xr-text); letter-spacing: 0; }
