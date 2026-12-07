@@ -306,7 +306,7 @@
         '<span class="xr-ring__core"></span><span class="xr-ring__n">' + on + '</span></div>' +
         '<div class="xr-srv__info"><p class="xr-srv__name">' + esc(s.name) + '</p>' +
         '<p class="xr-srv__meta"><b>' + on + '/' + max + '</b> · ' + (join ? '+' + join + ' заходят' : 'очереди нет') + '</p>' +
-        '<button type="button" class="xr-copy" data-xr-liquid data-i="' + i + '">' + icon('copy') + '<span>Коннект</span></button></div></div>';
+        '<button type="button" class="xr-copy" data-xr-liquid data-i="' + i + '">' + icon('copy') + '<span>Подключиться</span></button></div></div>';
     }).join('');
     // кольцо наливается, когда блок сервера виден на экране
     if (first && box.hasAttribute('data-xr-seen')) requestAnimationFrame(function () { requestAnimationFrame(fillRings); });
@@ -315,7 +315,7 @@
         var s = list[+b.getAttribute('data-i')], txt = s.connect || ('connect ' + s.ip + ':' + s.port);
         copy(txt, function () {
           b.setAttribute('data-state', 'copied'); b.innerHTML = icon('check') + '<span>Вставь в F1</span>';
-          setTimeout(function () { b.removeAttribute('data-state'); b.innerHTML = icon('copy') + '<span>Коннект</span>'; }, 1800);
+          setTimeout(function () { b.removeAttribute('data-state'); b.innerHTML = icon('copy') + '<span>Подключиться</span>'; }, 1800);
         }, function () { toast('Не получилось скопировать: ' + txt); });
       });
     });
