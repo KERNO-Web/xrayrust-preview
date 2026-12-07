@@ -212,7 +212,8 @@
   // На планшете и телефоне колонки «растворяются» (display: contents): соцсети, сервер и бонусы встают над витриной.
   // Левая колонка здесь — копия соцсетей для узких экранов, на компьютере она спрятана
   function sides() {
-    var main = document.querySelector('.Index-module__wrapper');
+    // и на витрине, и на странице поддержки: сервер и бонусы справа одинаковые
+    var main = document.querySelector('.Index-module__wrapper, .Support-module__wrapper');
     if (!main) return;
     var L = main.querySelector(':scope > .xr-side--l'), R = main.querySelector(':scope > .xr-side--r');
     if (!L) { L = el('<aside class="xr-side xr-side--l" aria-label="Сообщество"></aside>'); main.insertBefore(L, main.firstChild); }
@@ -241,17 +242,22 @@
     }
   }
   // пункты меню: значки по смыслу ссылки (видны в шторке на телефоне)
-  var HIDE = /поддерж|support|тикет|вики|wiki|гайд|сайт|site|форум|forum|discord|вконтакте|telegram/;
+  var HIDE = /вики|wiki|гайд|сайт|site|форум|forum|discord|вконтакте|telegram/;
   function nav() {
-    // у XRAY нет поддержки, своего сайта и вики: такие пункты меню прячем (соцсети уже есть плитками)
+    // у XRAY нет своего сайта и вики: такие пункты меню прячем (соцсети уже есть плитками). «Поддержка» — тикеты GameStores, её оставляем
     document.querySelectorAll('.HeaderNav-module__wrapper').forEach(function (w) {
       var links = [].slice.call(w.querySelectorAll('.HeaderNav-module__link, .SupportLink-module__link'));
       links.forEach(function (a) {
         var t = (a.textContent || '').trim().toLowerCase();
-        if (a.classList.contains('SupportLink-module__link') || HIDE.test(t)) { if (!a.hasAttribute('data-xr-hide')) a.setAttribute('data-xr-hide', ''); }
+        if (!a.classList.contains('SupportLink-module__link') && HIDE.test(t)) { if (!a.hasAttribute('data-xr-hide')) a.setAttribute('data-xr-hide', ''); }
       });
     });
-    document.querySelectorAll('.SupportLink-module__link').forEach(function (a) { if (!a.hasAttribute('data-xr-hide')) a.setAttribute('data-xr-hide', ''); });
+    // подсветка открытого раздела по адресу: на /support горит «Поддержка», а не «Магазин»
+    var path = location.pathname.replace(/\/+$/, '') || '/';
+    document.querySelectorAll('.HeaderNav-module__link, .SupportLink-module__link').forEach(function (a) {
+      var h = (a.getAttribute('href') || '').replace(/\/+$/, '') || '/';
+      if ((h === path) !== a.hasAttribute('data-xr-cur')) a.toggleAttribute('data-xr-cur', h === path);
+    });
     document.querySelectorAll('.xr-top .PlayerMenu-module__loginLink, .PlayerMenuMobile-module__loginLink, .ModalLayout-module__modal .Button-module__accent').forEach(function (b) {
       if (!b.hasAttribute('data-xr-liquid')) b.setAttribute('data-xr-liquid', '');
     });
@@ -278,6 +284,38 @@
     // компьютер: под шапкой-колонкой слева — крупные плитки соцсетей
     var top = document.querySelector('.xr-top');
     if (top && !top.querySelector('.xr-nav-soc')) { top.appendChild(el('<div class="xr-soc xr-nav-soc">' + socialTiles() + '</div>')); loadDiscord(); }
+  }
+
+  // страница поддержки (тикеты GameStores). Без входа шаблон пишет только «Необходимо авторизоваться» —
+  // ставим рядом понятное объяснение и кнопку входа, она жмёт штатную «Войти» шаблона
+  function support() {
+    // переписка: первое сообщение всегда от игрока (он открыл обращение), чужие ответы — админа, их ставим слева
+    document.querySelectorAll('.TicketModal-module__messagesWrapper').forEach(function (w) {
+      var first = w.querySelector('.TicketModal-module__messageAuthor'), me = first && first.textContent.trim();
+      w.querySelectorAll('.TicketModal-module__messageWrapper').forEach(function (m) {
+        var au = m.querySelector('.TicketModal-module__messageAuthor'), staff = !!au && au.textContent.trim() !== me;
+        if (staff !== m.hasAttribute('data-xr-staff')) m.toggleAttribute('data-xr-staff', staff);
+      });
+    });
+    // в форме нового обращения шаблон подписывает поле сообщения «Тема»
+    document.querySelectorAll('.NewTicketModal-module__formGroup .TicketMessageTextArea-module__label').forEach(function (l) {
+      if (l.textContent !== 'Сообщение') l.textContent = 'Сообщение';
+    });
+    var body = document.querySelector('.SupportContent-module__wrapper > .boxBody');
+    var cta = document.querySelector('.xr-sup-auth');
+    var need = body && body.querySelector(':scope > .errorMessage');
+    if (!need) { if (cta) cta.remove(); return; }
+    if (cta && cta.parentNode === body) return;
+    if (cta) cta.remove();
+    cta = el('<div class="xr-sup-auth"><span class="xr-sup-auth__ico" aria-hidden="true">' + icon('support') + '</span>' +
+      '<p class="xr-sup-auth__t">Поможем с покупкой</p>' +
+      '<p class="xr-sup-auth__d">Не пришла привилегия, ошибка оплаты или другой вопрос — создай обращение, админ ответит здесь же. Сначала войди через Steam.</p>' +
+      '<button type="button" class="xr-sup-auth__btn" data-xr-liquid>' + icon('login') + '<span>Войти через Steam</span></button></div>');
+    cta.querySelector('button').addEventListener('click', function () {
+      var a = document.querySelector('.PlayerMenu-module__loginLink, .PlayerMenuMobile-module__loginLink');
+      if (a) a.click();
+    });
+    body.appendChild(cta);
   }
 
   // ---------- дозиметр: онлайн серверов и коннект ----------
@@ -714,6 +752,7 @@
     hero();
     sides();
     nav();
+    support();
     loadCatalog();
     prices();
     cards();

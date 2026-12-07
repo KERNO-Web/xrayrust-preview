@@ -156,13 +156,18 @@ body::after {
 .xr-brand { display: flex; flex-direction: column; min-width: 0; }
 .xr-brand-sub { display: block; margin-top: 6px; font: 500 12px/1 var(--xr-ui); letter-spacing: 0; text-transform: none; color: var(--xr-mute); }
 .xr-top .HeaderNav-module__wrapper { display: flex; align-items: center; gap: 4px; width: auto; height: auto; margin: 0; padding: 0; }
-.xr-top .HeaderNav-module__link {
+.xr-top :is(.HeaderNav-module__link, .SupportLink-module__link) {
   display: flex; align-items: center; height: 40px; padding: 0 14px; margin: 0; border-radius: 999px;
   font: 500 14px/1 var(--xr-ui); color: var(--xr-dim); text-decoration: none; background: none; border: 0; transition: color .2s, background .2s;
 }
-.xr-top .HeaderNav-module__link::before, .xr-top .HeaderNav-module__link::after { display: none; }
-.xr-top .HeaderNav-module__link:hover { color: var(--xr-text); background: rgba(255, 255, 255, .06); }
-.xr-top .SupportLink-module__link { display: none; }
+.xr-top :is(.HeaderNav-module__link, .SupportLink-module__link)::before, .xr-top :is(.HeaderNav-module__link, .SupportLink-module__link)::after { display: none; }
+.xr-top :is(.HeaderNav-module__link, .SupportLink-module__link):hover { color: var(--xr-text); background: rgba(255, 255, 255, .06); }
+.xr-top [data-xr-cur] { color: var(--xr-acid); }
+/* число новых ответов поддержки у пункта меню */
+:root .SupportLink-module__supportCount {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 8px; border-radius: 999px; box-sizing: border-box;
+  background: var(--xr-acid); color: var(--xr-acid-ink); font: 700 11px/1 var(--xr-display); position: static; inset: auto; transform: none;
+}
 .xr-top-social { display: flex; gap: 8px; margin-left: auto; }
 .xr-mini {
   --b: #5865f2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--xr-dim); text-decoration: none;
@@ -187,7 +192,7 @@ body::after {
 .PlayerMenuMobile-module__mobileMenuBtn { display: none; }
 
 /* ---------- первый экран: обложка на всю ширину, под ней три колонки ---------- */
-.xr-hero, .Index-module__wrapper { box-sizing: border-box; width: 100%; max-width: var(--xr-w); margin-left: auto; margin-right: auto; padding-left: var(--xr-pad); padding-right: var(--xr-pad); }
+.xr-hero, .Index-module__wrapper, #root > .Support-module__wrapper { box-sizing: border-box; width: 100%; max-width: var(--xr-w); margin-left: auto; margin-right: auto; padding-left: var(--xr-pad); padding-right: var(--xr-pad); }
 .xr-hero { display: grid; grid-template-areas: "img"; padding-top: 24px; height: auto; background: none; }
 /* настоящая картинка шаблона остаётся для разметки, видна наша копия со свечением. Обложка неподвижна */
 .xr-hero .Banner-module__img {
@@ -336,12 +341,13 @@ body::after {
 /* ---------- витрина и блоки у неё ----------
    Компьютер (от 1180 px): три колонки, как у Time Rust — слева шапка-колонка (лого, меню, вход) и соцсети,
    в центре обложка и витрина, справа сервер и бонусы. Уже — шапка сверху, блоки над витриной (правила ниже). */
-.Index-module__wrapper {
+#root > :is(.Index-module__wrapper, .Support-module__wrapper) {
   display: grid; grid-template-columns: var(--xr-side) minmax(0, 1fr) var(--xr-side); grid-template-areas: "l shop r"; align-items: start;
   gap: 22px; padding-top: 22px; padding-bottom: 56px; background: none;
 }
 /* стандартный виджет мониторинга не нужен: сервер показывает наш блок */
-.Index-module__wrapper > .Widgets-module__wrapper { display: none; }
+#root > :is(.Index-module__wrapper, .Support-module__wrapper) > .Widgets-module__wrapper { display: none; }
+#root > .Support-module__wrapper > .SupportContent-module__wrapper { grid-area: shop; min-width: 0; }
 .Index-module__wrapper > .Shop-module__wrapper { grid-area: shop; min-width: 0; width: auto; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 .xr-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .xr-side--l { grid-area: l; }
@@ -355,7 +361,8 @@ body::after {
   }
   .xr-hero { grid-area: hero; max-width: none; padding: 24px 0 0; }
   /* обёртка витрины «растворяется», её дети встают прямо в сетку страницы */
-  .Index-module__wrapper { display: contents; }
+  #root > :is(.Index-module__wrapper, .Support-module__wrapper) { display: contents; }
+  #root > .Support-module__wrapper > .SupportContent-module__wrapper { margin-top: 24px; margin-bottom: 56px; }
   .Index-module__wrapper > .Shop-module__wrapper { grid-area: shop; margin-top: 22px; padding-bottom: 56px; }
   .xr-side--l { display: none; }
   /* правая колонка едет вместе со страницей */
@@ -708,12 +715,13 @@ body::after {
 .PlayerMenuMobile-module__loginLink { display: grid; place-items: center; height: 50px; border-radius: 999px; text-transform: none; background: var(--xr-acid); font: 700 14px/1 var(--xr-display); color: var(--xr-acid-ink); text-decoration: none; }
 .PlayerMenuMobile-module__loginLink[data-xr-ico]::before { display: none; }
 .PlayerMenuMobile-module__nav { display: flex; flex-direction: column; gap: 2px; margin: 16px 0 0; padding: 0; }
-.PlayerMenuMobile-module__nav .HeaderNav-module__link {
+.PlayerMenuMobile-module__nav :is(.HeaderNav-module__link, .SupportLink-module__link) {
   display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 14px;
   font: 500 16px/1 var(--xr-ui); color: var(--xr-dim); text-decoration: none;
 }
-.PlayerMenuMobile-module__nav .HeaderNav-module__link:hover { background: rgba(255, 255, 255, .05); color: var(--xr-text); }
-.PlayerMenuMobile-module__nav .SupportLink-module__link { display: none; }
+.PlayerMenuMobile-module__nav :is(.HeaderNav-module__link, .SupportLink-module__link):hover { background: rgba(255, 255, 255, .05); color: var(--xr-text); }
+.PlayerMenuMobile-module__nav [data-xr-cur] { color: var(--xr-acid); background: rgba(181, 242, 61, .08); }
+.PlayerMenuMobile-module__nav .SupportLink-module__supportCount { margin-left: auto; }
 
 /* ---------- узкий десктоп ---------- */
 @media (max-width: 1279px) {
@@ -726,17 +734,22 @@ body::after {
 }
 /* ---------- колонки не помещаются: соцсети строкой над витриной, под ними сервер и бонусы ---------- */
 @media (max-width: 1179px) {
-  .Index-module__wrapper { grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "soc soc" "dose bonus" "shop shop"; gap: 14px; }
+  #root > :is(.Index-module__wrapper, .Support-module__wrapper) { grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "soc soc" "dose bonus" "shop shop"; gap: 14px; }
   .xr-side { display: contents; }
   .Index-module__wrapper > .Shop-module__wrapper { margin-top: 18px; }
 }
 /* ---------- планшет: меню в бургер ---------- */
 @media (max-width: 1023px) {
   .xr-top .HeaderNav-module__wrapper, .xr-top .LangSwitcher-module__wrapper { display: none; }
+  /* меню в шторке — тоже HeaderNav, его не прячем: там «Магазин» и «Поддержка» */
+  .xr-top .HeaderNav-module__wrapper.PlayerMenuMobile-module__nav { display: flex; flex-direction: column; align-items: stretch; }
+  .xr-top .PlayerMenuMobile-module__nav :is(.HeaderNav-module__link, .SupportLink-module__link) { gap: 12px; height: 48px; padding: 0 14px; border-radius: 14px; font: 500 16px/1 var(--xr-ui); text-transform: none; letter-spacing: 0; }
+  .xr-top .PlayerMenuMobile-module__nav :is(.HeaderNav-module__link, .SupportLink-module__link)[data-xr-ico]::before { display: block; position: static; width: 20px; height: 20px; }
+  .xr-top .PlayerMenuMobile-module__nav [data-xr-cur] { color: var(--xr-acid); background: rgba(181, 242, 61, .08); }
   .xr-top .Header-module__wrapper { height: 66px; gap: 12px; }
   .PlayerMenuMobile-module__mobileMenuBtn { display: flex; }
   .PlayerMenuMobile-module__line { background: var(--xr-text); }
-  .Index-module__wrapper { grid-template-columns: minmax(0, 1fr) 270px; }
+  #root > :is(.Index-module__wrapper, .Support-module__wrapper) { grid-template-columns: minmax(0, 1fr) 270px; }
   .xr-hero .Banner-module__img { min-height: 0; height: auto; aspect-ratio: 2.8 / 1; }
   .xr-srv { min-width: 0; }
 }
@@ -750,7 +763,7 @@ body::after {
   .Header-module__logo::before { width: 40px; height: 40px; }
   .xr-top .PlayerMenu-module__loginLink { height: 40px; padding: 0 14px; font-size: 12px; margin-left: auto; }
   .xr-hero { padding-top: 14px; }
-  .Index-module__wrapper { grid-template-columns: minmax(0, 1fr); grid-template-areas: "soc" "dose" "bonus" "shop"; gap: 10px; padding-top: 10px; }
+  #root > :is(.Index-module__wrapper, .Support-module__wrapper) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "soc" "dose" "bonus" "shop"; gap: 10px; padding-top: 10px; }
   .Index-module__wrapper > .Shop-module__wrapper { margin-top: 18px; }
   .xr-hero .Banner-module__img { aspect-ratio: 4 / 3; object-position: 50% 50%; }
   .xr-bfx__img { background-position: 50% 50%; }
@@ -839,12 +852,133 @@ html[data-xr-scrolled] .xr-top .Header-module__wrapper { height: 64px; }
   .xr-top .Header-module__logoWrapper { padding: 0 4px 16px; margin: 0 0 8px; border-bottom: 1px solid var(--xr-line); }
   .Header-module__logo::before { width: 50px; height: 50px; }
   .xr-top .HeaderNav-module__wrapper { flex-direction: column; align-items: stretch; gap: 2px; }
-  .xr-top .HeaderNav-module__link { gap: 12px; height: 46px; padding: 0 14px; border-radius: 14px; font-size: 15px; text-transform: none; }
-  .xr-top .HeaderNav-module__link[data-xr-ico]::before { display: block; position: static; width: 20px; height: 20px; }
-  .xr-top .HeaderNav-module__link[href="/"], .xr-top .HeaderNav-module__link[class*="active"] { color: var(--xr-acid); background: rgba(181, 242, 61, .09); }
+  .xr-top :is(.HeaderNav-module__link, .SupportLink-module__link) { gap: 12px; height: 46px; padding: 0 14px; border-radius: 14px; font-size: 15px; text-transform: none; }
+  .xr-top :is(.HeaderNav-module__link, .SupportLink-module__link)[data-xr-ico]::before { display: block; position: static; width: 20px; height: 20px; }
+  .xr-top [data-xr-cur] { color: var(--xr-acid); background: rgba(181, 242, 61, .09); }
+  .xr-top .SupportLink-module__supportCount { margin-left: auto; }
+  .xr-top .PlayerMenu-module__profileLink { flex-basis: 100%; }
+  .xr-top .PlayerMenu-module__balance { flex: 1 0 auto; text-transform: none; font: 600 14px/1.2 var(--xr-ui); color: var(--xr-text); letter-spacing: 0; }
   .xr-top-social { display: none; }
   .xr-top .PlayerMenu-module__wrapper { flex-wrap: wrap; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--xr-line); }
   .xr-top .PlayerMenu-module__loginLink, .xr-top .PlayerMenu-module__wrapper > a { flex: 1; justify-content: center; height: 46px; }
+}
+/* ---------- поддержка (/support): тикеты GameStores в нашей сетке ----------
+   Компьютер: слева шапка-колонка, в центре обращения, справа сервер и бонусы. Уже — обращения первыми, блоки под ними */
+:root .SupportContent-module__wrapper {
+  box-sizing: border-box; padding: 22px; border-radius: var(--r-lg); background: rgba(10, 28, 16, .78); border: 1px solid var(--xr-line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); color: var(--xr-text);
+}
+:root .SupportContent-module__wrapper > .boxHeader { display: flex; align-items: center; min-height: 42px; margin: 0 0 18px; padding: 0; background: none; border: 0; font: 700 22px/1.15 var(--xr-display); letter-spacing: -.01em; color: var(--xr-text); text-transform: none; }
+:root .SupportContent-module__wrapper > .boxBody { padding: 0; background: none; border: 0; }
+:root .SupportContent-module__wrapper .errorMessage { display: block; padding: 18px; border-radius: var(--r); background: var(--xr-well); font: 500 14px/1.4 var(--xr-ui); color: var(--xr-dim); text-align: center; }
+:root .SupportContent-module__wrapper > .boxBody > .errorMessage:has(~ .xr-sup-auth) { display: none; }
+/* без входа: объяснение и кнопка «Войти через Steam» */
+:root .xr-sup-auth { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 34px 20px 30px; border-radius: var(--r); background: radial-gradient(120% 90% at 50% 0%, rgba(181, 242, 61, .1), transparent 60%), var(--xr-well); text-align: center; }
+:root .xr-sup-auth__ico { display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 4px; border-radius: 50%; background: rgba(181, 242, 61, .12); color: var(--xr-acid); box-shadow: 0 0 30px -8px var(--xr-glow); }
+:root .xr-sup-auth__ico .xr-i { width: 28px; height: 28px; }
+:root .xr-sup-auth__t { margin: 0; font: 700 18px/1.2 var(--xr-display); color: var(--xr-text); }
+:root .xr-sup-auth__d { max-width: 440px; margin: 0; font: 500 14px/1.5 var(--xr-ui); color: var(--xr-dim); }
+:root .xr-sup-auth__btn {
+  display: inline-flex; align-items: center; gap: 10px; height: 48px; margin-top: 8px; padding: 0 24px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--xr-acid); color: var(--xr-acid-ink); box-shadow: 0 0 30px -8px var(--xr-glow); font: 700 14px/1 var(--xr-display);
+}
+:root .xr-sup-auth__btn .xr-i { width: 18px; height: 18px; }
+/* кнопки над списком */
+:root .TicketsMenu-module__wrapper { display: flex; justify-content: flex-end; gap: 10px; margin: -60px 0 18px; padding: 0; background: none; }
+:root .TicketsMenu-module__wrapper .Button-module__btn {
+  height: 42px; padding: 0 18px; border: 0; border-radius: 999px; text-transform: none; font: 700 13px/1 var(--xr-display); letter-spacing: 0; transition: background .2s, color .2s, box-shadow .3s;
+}
+:root .TicketsMenu-module__wrapper .Button-module__gray { background: rgba(255, 255, 255, .07); color: var(--xr-dim); }
+:root .TicketsMenu-module__wrapper .Button-module__gray:hover { background: rgba(255, 255, 255, .11); color: var(--xr-text); }
+:root .TicketsMenu-module__wrapper .Button-module__accent { background: var(--xr-acid); color: var(--xr-acid-ink); box-shadow: 0 0 26px -8px var(--xr-glow); }
+/* список обращений */
+:root .TicketsTable-module__wrapper, :root .TicketsTable-module__table { padding: 0; background: none; border: 0; }
+:root .TicketsTable-module__tableData { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; width: auto; }
+:root .TicketsTable-module__tableHeader, :root .TicketsTable-module__tableLine {
+  display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) 112px; align-items: center; gap: 12px; padding: 0 16px;
+}
+:root .TicketsTable-module__tableHeader { height: 30px; background: none; border: 0; }
+:root .TicketsTable-module__tableTitle { font: 600 12px/1 var(--xr-ui); color: var(--xr-mute); text-transform: none; letter-spacing: 0; }
+:root .TicketsTable-module__tableTitle:last-child { text-align: right; }
+:root .TicketsTable-module__tableData > .TicketsTable-module__tableLine {
+  width: 100%; min-height: 54px; margin: 0; border: 1px solid transparent; border-radius: 14px; background: var(--xr-well); cursor: pointer; text-align: left;
+  color: var(--xr-dim); transition: background .2s, border-color .2s, transform .2s;
+}
+:root .TicketsTable-module__tableData > .TicketsTable-module__tableLine:hover { background: rgba(181, 242, 61, .06); border-color: rgba(181, 242, 61, .22); }
+:root .TicketsTable-module__tableLine:focus-visible { outline: 2px solid var(--xr-acid); outline-offset: 2px; }
+:root .TicketsTable-module__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 13px/1.3 var(--xr-ui); color: var(--xr-dim); }
+:root .TicketsTable-module__value:first-child { font: 600 14px/1.3 var(--xr-ui); color: var(--xr-text); }
+:root .TicketsTable-module__value.TicketsTable-module__status {
+  justify-self: end; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 999px;
+  font: 700 11.5px/1 var(--xr-display); color: var(--c, var(--xr-dim)); background: color-mix(in srgb, var(--c, #8a9a8d) 14%, transparent);
+}
+:root .TicketsTable-module__value.TicketsTable-module__status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+:root .TicketsTable-module__open { --c: #46d3c4; }
+:root .TicketsTable-module__progress { --c: var(--xr-acid); }
+:root .TicketsTable-module__wait { --c: #f0c25a; }
+:root .TicketsTable-module__closed { --c: #8a9a8d; }
+:root .TicketsTable-module__isUpdating { opacity: .55; }
+:root .TicketsTable-module__isUpdatingLoader { position: absolute; top: 0; right: 0; }
+:root .TicketsTable-module__table .errorMessage { margin-top: 6px; }
+/* окно обращения: переписка пузырями, ответы админа слева, свои справа */
+:root .ModalLayout-module__modal.SupportContent-module__modal { width: 640px; max-width: 100%; }
+:root .TicketModal-module__messagesWrapper { display: flex; flex-direction: column; gap: 10px; max-height: min(46vh, 460px); overflow-y: auto; margin: 0 0 16px; padding: 2px 4px 2px 0; background: none; }
+:root .TicketModal-module__messageWrapper {
+  display: flex; flex-direction: column; gap: 6px; max-width: 82%; align-self: flex-end; padding: 12px 14px; margin: 0;
+  border-radius: 16px 16px 4px 16px; background: rgba(181, 242, 61, .09); border: 1px solid rgba(181, 242, 61, .16);
+}
+:root .TicketModal-module__messageWrapper[data-xr-staff] { align-self: flex-start; border-radius: 16px 16px 16px 4px; background: var(--xr-well); border-color: var(--xr-line); }
+:root .TicketModal-module__messageAuthor { font: 700 12.5px/1 var(--xr-display); color: var(--xr-acid); }
+:root .TicketModal-module__messageWrapper[data-xr-staff] .TicketModal-module__messageAuthor { color: #f0c25a; }
+:root .TicketModal-module__messageText { font: 500 14px/1.5 var(--xr-ui); color: var(--xr-text); overflow-wrap: anywhere; }
+:root .TicketModal-module__messageDate { align-self: flex-end; font: 500 11px/1 var(--xr-ui); color: var(--xr-mute); }
+:root .TicketModal-module__form { margin: 0; }
+:root .TicketModal-module__footer { flex-wrap: wrap; }
+:root .TicketModal-module__sideBtns { display: flex; gap: 10px; }
+:root .ModalLayout-module__modal .TicketModal-module__sideBtns .Button-module__btn.Button-module__accent { flex: none; background: rgba(181, 242, 61, .1); color: var(--xr-acid); box-shadow: none; --fill: var(--xr-acid); }
+:root .ModalLayout-module__modal .TicketModal-module__sideBtns .Button-module__btn.Button-module__accent:hover { color: var(--xr-acid-ink); }
+/* поля нового обращения */
+:root .NewTicketModal-module__formGroup { margin: 0 0 14px; }
+:root .NewTicketModal-module__formGroup.NewTicketModal-module__multiCol { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+:root .NewTicketModal-module__multiCol > div { min-width: 0; width: auto; margin: 0; }
+:root .NewTicketModal-module__label, :root .TicketThemeInput-module__label, :root .TicketMessageTextArea-module__label { display: block; margin: 0 0 8px; font: 500 13px/1.2 var(--xr-ui); color: var(--xr-dim); }
+:root .TicketThemeInput-module__inputWrapper {
+  display: flex; align-items: center; height: 48px; border-radius: 14px; background: var(--xr-well); border: 1px solid var(--xr-line); overflow: hidden; transition: border-color .2s, box-shadow .2s;
+}
+:root .TicketThemeInput-module__inputWrapper:focus-within, :root .TicketMessageTextArea-module__textarea:focus { border-color: rgba(181, 242, 61, .55); box-shadow: 0 0 0 3px rgba(181, 242, 61, .12); }
+:root .TicketThemeInput-module__iconWrapper { display: grid; place-items: center; flex: none; width: 46px; height: 100%; background: none; color: var(--xr-acid); }
+:root .TicketThemeInput-module__icon { width: 19px; height: 19px; }
+:root .TicketThemeInput-module__input { flex: 1; min-width: 0; height: 100%; padding: 0 14px 0 0; background: none; border: 0; outline: 0; font: 500 14px/1 var(--xr-ui); color: var(--xr-text); }
+:root .TicketMessageTextArea-module__textarea {
+  display: block; box-sizing: border-box; width: 100%; min-height: 120px; padding: 13px 14px; resize: vertical; outline: 0;
+  border-radius: 14px; background: var(--xr-well); border: 1px solid var(--xr-line); font: 500 14px/1.5 var(--xr-ui); color: var(--xr-text); transition: border-color .2s, box-shadow .2s;
+}
+:root .TicketThemeInput-module__input::placeholder, :root .TicketMessageTextArea-module__textarea::placeholder { color: var(--xr-mute); opacity: 1; }
+@media (max-width: 1179px) {
+  #root > .Support-module__wrapper { grid-template-areas: "shop shop" "soc soc" "dose bonus"; }
+  #root > .Support-module__wrapper > .SupportContent-module__wrapper { margin-bottom: 10px; }
+}
+@media (max-width: 767px) {
+  #root > .Support-module__wrapper { grid-template-areas: "shop" "soc" "dose" "bonus"; }
+  :root .SupportContent-module__wrapper { padding: 16px; }
+  :root .SupportContent-module__wrapper > .boxHeader { min-height: 0; font-size: 19px; margin-bottom: 14px; }
+  :root .TicketsMenu-module__wrapper { margin: 0 0 14px; }
+  :root .TicketsMenu-module__wrapper .Button-module__btn { flex: 1; padding: 0 12px; white-space: nowrap; font-size: 12.5px; }
+  /* на телефоне строка обращения — карточка: тема и статус, ниже категория и дата */
+  :root .TicketsTable-module__tableHeader { display: none; }
+  :root .TicketsTable-module__tableLine { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; padding: 12px 14px; }
+  :root .TicketsTable-module__tableLine > :nth-child(1) { grid-column: 1; grid-row: 1; white-space: normal; }
+  :root .TicketsTable-module__tableLine > :nth-child(5) { grid-column: 2; grid-row: 1; align-self: start; }
+  :root .TicketsTable-module__tableLine > :nth-child(2) { grid-column: 1; grid-row: 2; justify-self: start; text-align: left; font-size: 12px; }
+  :root .TicketsTable-module__tableLine > :nth-child(4) { grid-column: 2; grid-row: 2; justify-self: end; font-size: 12px; color: var(--xr-mute); }
+  :root .TicketsTable-module__tableLine > :nth-child(3) { display: none; }
+  :root .NewTicketModal-module__formGroup.NewTicketModal-module__multiCol { grid-template-columns: 1fr; }
+  :root .TicketModal-module__messageWrapper { max-width: 92%; }
+  /* «Отправить» сверху во всю ширину, под ней «Закрыть» и «Отметить закрытым» в ряд */
+  :root .ModalLayout-module__modal > .boxFooter.TicketModal-module__footer { flex-direction: column-reverse; align-items: stretch; }
+  :root .ModalLayout-module__modal .TicketModal-module__footer > .Button-module__btn { flex: none; }
+  :root .TicketModal-module__sideBtns { width: 100%; }
+  :root .ModalLayout-module__modal .TicketModal-module__sideBtns .Button-module__btn { flex: 1 1 0; min-width: 0; padding: 0 10px; font-size: 13px; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
