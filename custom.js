@@ -54,6 +54,7 @@
     arrow: '<path ' + S + ' d="M5 12l14 0M13 18l6 -6M13 6l6 6"/>',
     box: '<path ' + S + ' d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5M12 12l8 -4.5M12 12l0 9M12 12l-8 -4.5"/>',
     x: '<path ' + S + ' d="M18 6l-12 12M6 6l12 12"/>',
+    rad: '<path d="M10.30 9.06L6.75 2.91A10.5 10.5 0 0 1 17.25 2.91L13.70 9.06A3.4 3.4 0 0 0 10.30 9.06ZM15.40 12.00L22.50 12.00A10.5 10.5 0 0 1 17.25 21.09L13.70 14.94A3.4 3.4 0 0 0 15.40 12.00ZM10.30 14.94L6.75 21.09A10.5 10.5 0 0 1 1.50 12.00L8.60 12.00A3.4 3.4 0 0 0 10.30 14.94ZM12 10.1a1.9 1.9 0 1 0 0 3.8a1.9 1.9 0 1 0 0-3.8Z"/>',
     ds: '<path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>',
     vk: '<path d="M13.162 18.994c.609 0 .858-.406.851-.915-.031-1.917.714-2.949 2.059-1.604 1.488 1.488 1.796 2.519 3.603 2.519h3.2c.808 0 1.126-.26 1.126-.668 0-.863-1.421-2.386-2.625-3.504-1.686-1.565-1.765-1.602-.313-3.486 1.801-2.339 4.157-5.336 2.073-5.336h-3.981c-.772 0-.828.435-1.103 1.083-.995 2.347-2.886 5.387-3.604 4.922-.751-.485-.407-2.406-.35-5.261.015-.754.011-1.271-1.141-1.539-.629-.145-1.241-.205-1.809-.205-2.273 0-3.841.953-2.95 1.119 1.571.293 1.42 3.692 1.054 5.16-.638 2.556-3.036-2.024-4.035-4.305-.241-.548-.315-.974-1.175-.974H.959c-.495 0-.659.24-.604.499.074.34 1.482 3.567 3.244 6.502 2.218 3.693 5.019 6.034 8.044 6.034h1.519z"/>',
     tg: '<path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>'
@@ -185,11 +186,11 @@
     es.forEach(function (e) {
       if (!e.isIntersecting) return;
       IO.unobserve(e.target); e.target.setAttribute('data-xr-seen', '');
-      if (e.target.classList.contains('xr-dose')) fillRings();
+      if (e.target.classList.contains('xr-dose')) fillBars();
     });
   }, { rootMargin: '0px 0px -8% 0px' }) : null;
   function watch(n) { if (!n || n.__xrw) return; n.__xrw = 1; if (IO) IO.observe(n); else n.setAttribute('data-xr-seen', ''); }
-  function fillRings() { document.querySelectorAll('.xr-ring__val[data-v]').forEach(function (c) { c.setAttribute('stroke-dasharray', c.getAttribute('data-v') + ' 100'); }); }
+  function fillBars() { document.querySelectorAll('.xr-bar__val[data-v]').forEach(function (b) { b.style.width = b.getAttribute('data-v') + '%'; }); }
   function hero() {
     var img = document.querySelector('.Banner-module__img');
     if (!img) return;
@@ -207,24 +208,25 @@
       if (img.complete && img.naturalWidth) ready(); else img.addEventListener('load', ready, { once: true });
     } else bfx.classList.add('is-on');
   }
-  // боковые колонки у витрины: слева сервер, справа соцсети и бонусы.
-  // На планшете и телефоне колонки «растворяются» (display: contents) и блоки встают над витриной
+  // колонки у витрины. На компьютере слева шапка-колонка с соцсетями (их кладёт nav), справа сервер и бонусы.
+  // На планшете и телефоне колонки «растворяются» (display: contents): соцсети, сервер и бонусы встают над витриной.
+  // Левая колонка здесь — копия соцсетей для узких экранов, на компьютере она спрятана
   function sides() {
     var main = document.querySelector('.Index-module__wrapper');
     if (!main) return;
     var L = main.querySelector(':scope > .xr-side--l'), R = main.querySelector(':scope > .xr-side--r');
-    if (!L) { L = el('<aside class="xr-side xr-side--l" aria-label="Сервер"></aside>'); main.insertBefore(L, main.firstChild); }
-    if (!R) { R = el('<aside class="xr-side xr-side--r" aria-label="Сообщество и бонусы"></aside>'); main.appendChild(R); }
+    if (!L) { L = el('<aside class="xr-side xr-side--l" aria-label="Сообщество"></aside>'); main.insertBefore(L, main.firstChild); }
+    if (!R) { R = el('<aside class="xr-side xr-side--r" aria-label="Сервер и бонусы"></aside>'); main.appendChild(R); }
     var box = L;
+    if (!box.querySelector('.xr-soc')) { box.appendChild(el('<div class="xr-soc">' + socialTiles() + '</div>')); loadDiscord(); }
+    box = R;
     if (!box.querySelector('.xr-dose')) {
-      box.appendChild(el('<section class="xr-dose" aria-label="Серверы"><div class="xr-dose__head"><h2 class="xr-dose__title">Серверы</h2>' +
-        '<span class="xr-dose__total"><b class="xr-mon__total">…</b> онлайн</span></div><div class="xr-mon__list"></div></section>'));
+      box.appendChild(el('<section class="xr-dose" aria-label="Серверы"><div class="xr-dose__head"><h2 class="xr-dose__title">Наши серверы</h2>' +
+        '<span class="xr-dose__total"><i class="xr-live" aria-hidden="true"></i>Онлайн: <b class="xr-mon__total">…</b></span></div><div class="xr-mon__list"></div></section>'));
       watch(box.querySelector('.xr-dose'));
       if (MON) renderMon(); else loadMon();
       if (!hero.t) hero.t = setInterval(function () { if (!document.hidden) loadMon(); }, 60e3);
     }
-    box = R;
-    if (!box.querySelector('.xr-soc')) { box.appendChild(el('<div class="xr-soc">' + socialTiles() + '</div>')); loadDiscord(); }
     if (XR.bonuses.length && !box.querySelector('.xr-bonus')) {
       var top = XR.bonuses.length;
       // пробирки: чем больше бонус, тем выше налито
@@ -248,9 +250,6 @@
         var t = (a.textContent || '').trim().toLowerCase();
         if (a.classList.contains('SupportLink-module__link') || HIDE.test(t)) { if (!a.hasAttribute('data-xr-hide')) a.setAttribute('data-xr-hide', ''); }
       });
-      // остался один «Магазин» — он и так открыт, пункт не нужен
-      var left = links.filter(function (a) { return !a.hasAttribute('data-xr-hide'); });
-      if (left.length === 1 && (left[0].getAttribute('href') === '/' || /магазин|shop|store/i.test(left[0].textContent))) left[0].setAttribute('data-xr-hide', '');
     });
     document.querySelectorAll('.SupportLink-module__link').forEach(function (a) { if (!a.hasAttribute('data-xr-hide')) a.setAttribute('data-xr-hide', ''); });
     document.querySelectorAll('.xr-top .PlayerMenu-module__loginLink, .PlayerMenuMobile-module__loginLink, .ModalLayout-module__modal .Button-module__accent').forEach(function (b) {
@@ -276,6 +275,9 @@
       return s.url ? '<a class="xr-mini" data-net="' + s.net + '" href="' + esc(s.url) + '" target="_blank" rel="noopener" aria-label="' + esc(s.name) + '">' + icon(s.net) + '</a>'
         : '<span class="xr-mini" data-net="' + s.net + '" role="img" aria-label="' + esc(s.name) + '">' + icon(s.net) + '</span>';
     }).join('') + '</div>'), menu);
+    // компьютер: под шапкой-колонкой слева — крупные плитки соцсетей
+    var top = document.querySelector('.xr-top');
+    if (top && !top.querySelector('.xr-nav-soc')) { top.appendChild(el('<div class="xr-soc xr-nav-soc">' + socialTiles() + '</div>')); loadDiscord(); }
   }
 
   // ---------- дозиметр: онлайн серверов и коннект ----------
@@ -293,23 +295,19 @@
     var body = box.querySelector('.xr-mon__list');
     if (!list.length) { body.innerHTML = '<p class="xr-empty">Серверы появятся, когда их добавят в панели магазина.</p>'; return; }
     var first = !renderMon.done; renderMon.done = true;
-    // один сервер — крупное кольцо, заголовок в единственном числе, общий онлайн не дублируем
-    box.classList.toggle('xr-dose--one', list.length === 1);
-    box.querySelector('.xr-dose__title').textContent = list.length === 1 ? 'Сервер' : 'Серверы';
+    box.querySelector('.xr-dose__title').textContent = list.length === 1 ? 'Наш сервер' : 'Наши серверы';
+    // как у Time Rust: имя, «N из M игроков», «Подключаются», полоса заполнения, кнопка коннекта
     body.innerHTML = list.map(function (s, i) {
-      var max = s.playersMax || 0, on = s.players || 0, pct = max ? Math.min(1, on / max) : 0;
+      var max = s.playersMax || 0, on = s.players || 0, pct = max ? Math.min(100, on / max * 100) : 0;
       var join = (s.playersJoining || 0) + (s.playersInQueue || 0);
-      // кольцо: заполнено по онлайну, пунктир крутится быстрее, когда сервер полный
-      return '<div class="xr-srv"><div class="xr-ring" style="--spd:' + (14 - pct * 10).toFixed(1) + 's" role="img" aria-label="' + on + ' из ' + max + ' ' + plural(max, 'игрока', 'игроков', 'игроков') + '">' +
-        '<svg viewBox="0 0 68 68" aria-hidden="true"><circle class="xr-ring__orbit" cx="34" cy="34" r="33"/><circle class="xr-ring__trk" cx="34" cy="34" r="27"/>' +
-        '<circle class="xr-ring__val" cx="34" cy="34" r="27" pathLength="100" data-v="' + (pct * 100).toFixed(1) + '" stroke-dasharray="' + (first ? '0' : (pct * 100).toFixed(1)) + ' 100"/></svg>' +
-        '<span class="xr-ring__core"></span><span class="xr-ring__n">' + on + '</span></div>' +
-        '<div class="xr-srv__info"><p class="xr-srv__name">' + esc(s.name) + '</p>' +
-        '<p class="xr-srv__meta"><b>' + on + '/' + max + '</b> · ' + (join ? '+' + join + ' заходят' : 'очереди нет') + '</p>' +
-        '<button type="button" class="xr-copy" data-xr-liquid data-i="' + i + '">' + icon('copy') + '<span>Подключиться</span></button></div></div>';
+      return '<div class="xr-srv"><p class="xr-srv__name"><span class="xr-srv__ico">' + icon('rad') + '</span><span>' + esc(s.name) + '</span></p>' +
+        '<p class="xr-srv__row">' + icon('users') + '<b class="xr-srv__on">' + on + '</b><span>из ' + max + ' ' + plural(max, 'игрока', 'игроков', 'игроков') + '</span></p>' +
+        '<p class="xr-srv__row">' + icon('join') + '<span class="xr-srv__q">Подключаются — ' + join + '</span></p>' +
+        '<div class="xr-bar" aria-hidden="true"><i class="xr-bar__val" data-v="' + pct.toFixed(1) + '"' + (first ? '' : ' style="width:' + pct.toFixed(1) + '%"') + '></i></div>' +
+        '<button type="button" class="xr-copy" data-xr-liquid data-i="' + i + '">' + icon('copy') + '<span>Подключиться</span></button></div>';
     }).join('');
-    // кольцо наливается, когда блок сервера виден на экране
-    if (first && box.hasAttribute('data-xr-seen')) requestAnimationFrame(function () { requestAnimationFrame(fillRings); });
+    // полоса наливается, когда блок сервера виден на экране
+    if (first && box.hasAttribute('data-xr-seen')) requestAnimationFrame(function () { requestAnimationFrame(fillBars); });
     body.querySelectorAll('.xr-copy').forEach(function (b) {
       b.addEventListener('click', function () {
         var s = list[+b.getAttribute('data-i')], txt = s.connect || ('connect ' + s.ip + ':' + s.port);
