@@ -165,7 +165,7 @@
     return out.perks.length || out.kits.length || out.color || out.term ? out : null;
   }
 
-  // ---------- раскладка: шапка сверху, под ней баннер + дозиметр серверов, соцсети + бонусы ----------
+  // ---------- раскладка: шапка, обложка на всю ширину, под ней три колонки: сервер, витрина, соцсети + бонусы ----------
   function mark() {
     var root = document.documentElement;
     if (!root.classList.contains('xr-on')) root.classList.add('xr-on');
@@ -194,7 +194,7 @@
     var img = document.querySelector('.Banner-module__img');
     if (!img) return;
     var want = MOB.matches ? XR.bannerMobile : XR.banner, box = img.parentElement;
-    // наша копия обложки поверх картинки шаблона: параллакс за курсором и «дышащий» знак
+    // наша копия обложки поверх картинки шаблона: неподвижная, со свечением у знака
     var bfx = box.querySelector('.xr-bfx');
     if (!bfx) { bfx = el('<div class="xr-bfx" aria-hidden="true"><div class="xr-bfx__img"></div><div class="xr-bfx__glow"></div></div>'); box.appendChild(bfx); }
     var bg = 'url("' + want + '")';
@@ -206,6 +206,16 @@
       var ready = function () { if (img.getAttribute('src') === want) { img.setAttribute('data-xr-ready', ''); bfx.classList.add('is-on'); } };
       if (img.complete && img.naturalWidth) ready(); else img.addEventListener('load', ready, { once: true });
     } else bfx.classList.add('is-on');
+  }
+  // боковые колонки у витрины: слева сервер, справа соцсети и бонусы.
+  // На планшете и телефоне колонки «растворяются» (display: contents) и блоки встают над витриной
+  function sides() {
+    var main = document.querySelector('.Index-module__wrapper');
+    if (!main) return;
+    var L = main.querySelector(':scope > .xr-side--l'), R = main.querySelector(':scope > .xr-side--r');
+    if (!L) { L = el('<aside class="xr-side xr-side--l" aria-label="Сервер"></aside>'); main.insertBefore(L, main.firstChild); }
+    if (!R) { R = el('<aside class="xr-side xr-side--r" aria-label="Сообщество и бонусы"></aside>'); main.appendChild(R); }
+    var box = L;
     if (!box.querySelector('.xr-dose')) {
       box.appendChild(el('<section class="xr-dose" aria-label="Серверы"><div class="xr-dose__head"><h2 class="xr-dose__title">Серверы</h2>' +
         '<span class="xr-dose__total"><b class="xr-mon__total">…</b> онлайн</span></div><div class="xr-mon__list"></div></section>'));
@@ -213,6 +223,7 @@
       if (MON) renderMon(); else loadMon();
       if (!hero.t) hero.t = setInterval(function () { if (!document.hidden) loadMon(); }, 60e3);
     }
+    box = R;
     if (!box.querySelector('.xr-soc')) { box.appendChild(el('<div class="xr-soc">' + socialTiles() + '</div>')); loadDiscord(); }
     if (XR.bonuses.length && !box.querySelector('.xr-bonus')) {
       var top = XR.bonuses.length;
@@ -623,7 +634,7 @@
     return /^[0-9a-f]{6}$/i.test(h) ? [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }).join(',') : '181,242,61';
   }
 
-  // ---------- курсор: наклон и блик привилегий, заливка соцсетей, параллакс обложки ----------
+  // ---------- курсор: наклон и блик привилегий, заливка соцсетей ----------
   var FINE = window.matchMedia('(hover: hover) and (pointer: fine)');
   var tiltCard = null, hotNode = null;
   function untilt(c) { if (!c) return; c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); c.removeAttribute('data-xr-tilt'); }
@@ -646,14 +657,6 @@
       }
     }
     if (soc) { var q = soc.getBoundingClientRect(); soc.style.setProperty('--mx', (e.clientX - q.left) + 'px'); soc.style.setProperty('--my', (e.clientY - q.top) + 'px'); }
-    var bfx = document.querySelector('.xr-bfx');
-    if (bfx && !RM.matches) {
-      var b = bfx.getBoundingClientRect();
-      if (e.clientY < b.bottom + 200) {
-        var ox = Math.max(-1, Math.min(1, (e.clientX - b.left - b.width / 2) / (b.width / 2))), oy = Math.max(-1, Math.min(1, (e.clientY - b.top - b.height / 2) / (b.height / 2)));
-        bfx.style.setProperty('--px', (ox * -14).toFixed(1) + 'px'); bfx.style.setProperty('--py', (oy * -9).toFixed(1) + 'px');
-      }
-    }
   }
   // волна излучения от кнопки «Купить» на весь экран и сноп искр
   function wave(x, y) {
@@ -694,7 +697,7 @@
     var cat = t.closest('.Categories-module__category');
     if (cat && cat.scrollIntoView) setTimeout(function () { cat.scrollIntoView({ block: 'nearest', inline: 'center', behavior: RM.matches ? 'auto' : 'smooth' }); }, 60);
   }
-  // прокрутка: шапка становится плотнее; на телефоне обложка уезжает медленнее страницы
+  // прокрутка: шапка становится плотнее
   var scT = 0;
   function onScroll() {
     if (scT) return;
@@ -702,8 +705,6 @@
       scT = 0;
       var y = window.scrollY || 0, r = document.documentElement;
       if ((y > 8) !== r.hasAttribute('data-xr-scrolled')) { if (y > 8) r.setAttribute('data-xr-scrolled', ''); else r.removeAttribute('data-xr-scrolled'); }
-      var bfx = document.querySelector('.xr-bfx');
-      if (bfx && !FINE.matches && !RM.matches && y < 900) { bfx.style.setProperty('--px', '0px'); bfx.style.setProperty('--py', Math.min(36, y * .14).toFixed(1) + 'px'); }
     });
   }
 
@@ -713,6 +714,7 @@
     mark();
     setVars();
     hero();
+    sides();
     nav();
     loadCatalog();
     prices();
