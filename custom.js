@@ -20,10 +20,21 @@
     // соцсети: порядок = порядок на сайте. Пустой url = плитка видна, но не кликается.
     // discordInvite: код приглашения (из discord.gg/КОД) — по нему показываем, сколько людей в сети
     social: [
-      { net: 'ds', name: 'Discord', hint: 'Чат, поддержка, вайпы', url: '', discordInvite: '' },
-      { net: 'vk', name: 'ВКонтакте', short: 'ВК', hint: 'Новости и розыгрыши', url: '' },
-      { net: 'tg', name: 'Telegram', hint: 'Анонсы вайпов первыми', url: '' }
+      { net: 'ds', name: 'Discord', hint: 'Чат, поддержка, вайпы', url: 'https://discord.gg/xrayrust', discordInvite: 'xrayrust' },
+      { net: 'vk', name: 'ВКонтакте', short: 'ВК', hint: 'Новости и розыгрыши', url: 'https://vk.ru/xrayrust_dev' },
+      { net: 'tg', name: 'Telegram', hint: 'Анонсы вайпов первыми', url: 'https://t.me/xrayrust_dev' }
     ],
+
+    // разделы «Статистика» и «Баны» в меню под «Поддержкой», адреса /#stats и /#bans.
+    // url: адрес JSON от плагина сервера (с заголовком CORS). Пусто = пример данных с пометкой.
+    // stats: [{ name, steamid, kills, deaths, hours, farm }]
+    // bans:  [{ name, steamid, reason, admin, at: '2026-11-03 18:20', until: '2026-12-03 18:20' или '' (навсегда) }], время по Москве
+    pages: {
+      stats: { title: 'Статистика', url: '' },
+      // rustapp: ПУБЛИЧНЫЙ ключ RustApp (панель RustApp → Web API). Приватный сюда НЕ вставлять: его увидит любой посетитель.
+      // Сервер тот же, что у Sky Rust, поэтому и ключ тот же
+      bans: { title: 'Баны', url: '', rustapp: '263261e7-55c1-4235-8e72-fa3da126b7c1' }
+    },
 
     // сколько делений у шкалы уровня привилегии (Уровень: N в описании товара)
     levels: 4,
@@ -53,6 +64,9 @@
     users: '<path ' + S + ' d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0 -3 -3.85"/>',
     join: '<path ' + S + ' d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0M6 21v-2a4 4 0 0 1 4 -4h4M16 19h6M19 16v6"/>',
     copy: '<path ' + S + ' d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667zM4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/>',
+    chart: '<path ' + S + ' d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1zM15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1zM9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1zM4 20h14"/>',
+    ban: '<path ' + S + ' d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M5.7 5.7l12.6 12.6"/>',
+    search: '<path ' + S + ' d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M21 21l-6 -6"/>',
     check: '<path ' + S + ' d="M5 12l5 5l10 -10"/>',
     arrow: '<path ' + S + ' d="M5 12l14 0M13 18l6 -6M13 6l6 6"/>',
     box: '<path ' + S + ' d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5M12 12l8 -4.5M12 12l0 9M12 12l-8 -4.5"/>',
@@ -250,16 +264,21 @@
     // у XRAY нет своего сайта и вики: такие пункты меню прячем (соцсети уже есть плитками). «Поддержка» — тикеты GameStores, её оставляем
     document.querySelectorAll('.HeaderNav-module__wrapper').forEach(function (w) {
       var links = [].slice.call(w.querySelectorAll('.HeaderNav-module__link, .SupportLink-module__link'));
+      var ours = Object.keys(XR.pages).map(function (k) { return XR.pages[k].title.trim().toLowerCase(); });
       links.forEach(function (a) {
         var t = (a.textContent || '').trim().toLowerCase();
-        if (!a.classList.contains('SupportLink-module__link') && HIDE.test(t)) { if (!a.hasAttribute('data-xr-hide')) a.setAttribute('data-xr-hide', ''); }
+        if (!a.classList.contains('SupportLink-module__link') && !a.hasAttribute('data-xr-tab') && (HIDE.test(t) || ours.indexOf(t) >= 0)) { if (!a.hasAttribute('data-xr-hide')) a.setAttribute('data-xr-hide', ''); }
+      });
+      Object.keys(XR.pages).forEach(function (k) {
+        if (!w.querySelector('[data-xr-tab="' + k + '"]')) w.appendChild(el('<a class="HeaderNav-module__link xr-tab" data-xr-tab="' + k + '" href="/#' + k + '">' + esc(XR.pages[k].title) + '</a>'));
       });
     });
     // подсветка открытого раздела по адресу: на /support горит «Поддержка», а не «Магазин»
-    var path = location.pathname.replace(/\/+$/, '') || '/';
+    var path = location.pathname.replace(/\/+$/, '') || '/', pg = pageNow();
     document.querySelectorAll('.HeaderNav-module__link, .SupportLink-module__link').forEach(function (a) {
-      var h = (a.getAttribute('href') || '').replace(/\/+$/, '') || '/';
-      if ((h === path) !== a.hasAttribute('data-xr-cur')) a.toggleAttribute('data-xr-cur', h === path);
+      var h = (a.getAttribute('href') || '').replace(/\/+$/, '') || '/', tab = a.getAttribute('data-xr-tab');
+      var on = tab ? tab === pg : h === path && !(pg && h === '/');
+      if (on !== a.hasAttribute('data-xr-cur')) a.toggleAttribute('data-xr-cur', on);
     });
     document.querySelectorAll('.xr-top .PlayerMenu-module__loginLink, .PlayerMenuMobile-module__loginLink, .ModalLayout-module__modal .Button-module__accent').forEach(function (b) {
       if (!b.hasAttribute('data-xr-liquid')) b.setAttribute('data-xr-liquid', '');
@@ -267,6 +286,8 @@
     document.querySelectorAll('.HeaderNav-module__link, .SupportLink-module__link, .PlayerMenu-module__loginLink, .PlayerMenuMobile-module__loginLink').forEach(function (a) {
       var t = (a.textContent || '').trim().toLowerCase(), href = a.getAttribute('href') || '', ico = 'link';
       if (a.classList.contains('SupportLink-module__link') || /поддерж|support|тикет/.test(t)) ico = 'support';
+      else if (a.getAttribute('data-xr-tab') === 'stats') ico = 'chart';
+      else if (a.getAttribute('data-xr-tab') === 'bans') ico = 'ban';
       else if (/логин|login|войти|автор|sign/.test(t) || /loginLink/.test(a.className)) ico = /профил|profile/.test(t) ? 'user' : 'login';
       else if (href === '/' || /магазин|shop|store/.test(t)) ico = 'cart';
       else if (/вики|wiki|гайд/.test(t)) ico = 'book';
@@ -746,6 +767,187 @@
     });
   }
 
+  // ---------- разделы «Статистика» и «Баны» ----------
+  // Шаблон про них не знает: живут на главной по адресу /#stats и /#bans, витрина прячется, на её месте наш раздел.
+  // Шаблон при загрузке переписывает адрес и срезает #stats — запоминаем, с чем открыли, и возвращаем
+  var BOOT = { hash: location.hash, t: Date.now() };
+  var PG = { stats: { q: '', sort: 'kills', shown: 25 }, bans: { q: '', only: 'all', shown: 25 }, data: {}, busy: {} };
+  var STAT_COLS = [['kills', 'Убийства'], ['deaths', 'Смерти'], ['kd', 'K/D'], ['farm', 'Добыто'], ['hours', 'В игре']];
+  var STAT_SORTS = [['kills', 'Убийства'], ['kd', 'K/D'], ['farm', 'Добыча'], ['hours', 'Время']];
+  var MON3 = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  function pageNow() {
+    var m = /^#(stats|bans)$/.exec(location.hash);
+    return m && XR.pages[m[1]] && document.querySelector('.Index-module__wrapper') ? m[1] : '';
+  }
+  function fmtN(n) { return Math.round(n).toLocaleString('ru-RU').replace(/\s/g, ' '); }
+  function two(v) { return (v < 10 ? '0' : '') + v; }
+  // время у плагинов по Москве: '2026-11-03 18:20'
+  function parseMsk(s) {
+    var a = String(s || '').match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/);
+    return a ? new Date(Date.UTC(+a[1], +a[2] - 1, +a[3], +a[4] - 3, +a[5])) : null;
+  }
+  function mskIso(ms) { var m = new Date(ms + 3 * 3600e3); return m.getUTCFullYear() + '-' + two(m.getUTCMonth() + 1) + '-' + two(m.getUTCDate()) + ' ' + two(m.getUTCHours()) + ':' + two(m.getUTCMinutes()); }
+  function shortDate(d) { var m = new Date(d.getTime() + 3 * 3600e3); return m.getUTCDate() + ' ' + MON3[m.getUTCMonth()] + ', ' + two(m.getUTCHours()) + ':' + two(m.getUTCMinutes()); }
+
+  // пример данных, пока плагин статистики не подключён: числа одни и те же при каждом открытии
+  function demoData(k) {
+    var seed = 7, rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    var sid = function () { var t = '7656119'; for (var i = 0; i < 10; i++) t += Math.floor(rnd() * 10); return t; };
+    var nicks = ['NightRaider', 'Шрам', 'dimon_krsk', 'ZERG', 'Kasper', 'tor4ok', 'Sanya_Rock', 'Hazard', 'm1ner', 'Volk',
+      'Rekt', 'Lizzy', 'oldman', 'Карась', 'Gorilla', 'RaidBoss', 'Tolyan', 'PvPshnik', 'Kirpich', 'ghostik',
+      'Ferrum', 'nomad', 'Белый', 'Junkyard', 'Медведь', 'Fox', 'Bandit', 'krot', 'Сварщик', 'Viper',
+      'Mamont', 'roof_camper', 'Ezh', 'Barsik', 'Salo', 'HeliHunter', 'Grom', 'Тихий', 'Scrapper', 'Lynx'];
+    if (k === 'stats') return nicks.map(function (n) {
+      var hours = 4 + Math.floor(Math.pow(rnd(), 1.6) * 260), skill = .3 + rnd() * 2.6;
+      var deaths = 2 + Math.floor(hours * (.5 + rnd() * 1.4)), kills = Math.floor(deaths * skill * (.6 + rnd() * .8));
+      return { name: n, steamid: sid(), kills: kills, deaths: deaths, hours: hours, farm: Math.floor(hours * (600 + rnd() * 2600)) };
+    });
+    var reasons = ['Читы: аимбот', 'Макросы на отдачу', 'Тим больше лимита', 'Обход бана', 'Багоюз: текстуры', 'Оскорбления администрации'];
+    var lens = [0, 30, 7, 0, 14, 3], now = Date.now();
+    return reasons.map(function (r, i) {
+      var at = now - (i * 26 + 3) * 3600e3;
+      return { name: nicks[(i * 7 + 3) % nicks.length], steamid: sid(), reason: r, at: mskIso(at), until: lens[i] ? mskIso(at + lens[i] * 864e5) : '' };
+    });
+  }
+  // баны из RustApp Web API (court.rustapp.io, публичный ключ, только чтение), до 20 страниц
+  function rustappBans(key) {
+    var out = [];
+    var page = function (n) {
+      return fetch('https://court.rustapp.io/public/simplified-bans?sort_by=created&exclude_stale=false&page=' + n, { headers: { 'x-public-api-key': key } })
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+          var res = j.results || [];
+          res.forEach(function (b) {
+            var end = b.unban_time || b.expired_at || 0;
+            out.push({ name: (b.player && b.player.steam_name) || b.steam_id, steamid: b.steam_id, avatar: b.player && b.player.steam_avatar, reason: b.reason || '',
+              at: b.created_at ? mskIso(b.created_at) : '', until: end ? mskIso(end) : (b.computed_is_active === false ? mskIso(b.created_at || Date.now()) : '') });
+          });
+          return res.length && res.length >= (j.limit || res.length) && n < 19 ? page(n + 1) : out;
+        });
+    };
+    return page(0);
+  }
+  function loadPage(k) {
+    if (PG.data[k] || PG.busy[k]) return;
+    var P = XR.pages[k];
+    if (!P.url && !P.rustapp) { PG.data[k] = { rows: demoData(k), demo: true }; return; }
+    PG.busy[k] = true;
+    (P.rustapp ? rustappBans(P.rustapp) : fetch(P.url).then(function (r) { if (!r.ok) throw 0; return r.json(); })).then(function (j) {
+      PG.data[k] = { rows: Array.isArray(j) ? j : (j.rows || j.items || []) };
+    }).catch(function () { PG.data[k] = { rows: [], error: true }; }).then(function () {
+      PG.busy[k] = false;
+      var b = document.querySelector('.xr-page[data-page="' + k + '"]');
+      if (b) renderPage(k, b);
+    });
+  }
+  function buildPage(k) {
+    var P = XR.pages[k], st = PG[k];
+    var opts = k === 'stats' ? STAT_SORTS : [['all', 'Все'], ['active', 'Действуют'], ['over', 'Истекли']], cur = k === 'stats' ? st.sort : st.only;
+    var box = el('<section class="xr-page" data-page="' + k + '" aria-labelledby="xr-page-h">' +
+      '<div class="xr-page__head"><h1 class="xr-page__title" id="xr-page-h">' + icon(k === 'stats' ? 'chart' : 'ban') + esc(P.title) + '</h1><p class="xr-page__sub"></p></div>' +
+      '<div class="xr-page__tools"><label class="xr-page__search">' + icon('search') + '<span class="xr-sr">Поиск</span>' +
+        '<input type="search" autocomplete="off" spellcheck="false" placeholder="Ник или SteamID"></label>' +
+        '<fieldset class="xr-seg"><legend class="xr-sr">' + (k === 'stats' ? 'Сортировка' : 'Какие баны показать') + '</legend>' + opts.map(function (o) {
+          return '<label><input type="radio" name="xr-seg-' + k + '" value="' + o[0] + '"' + (cur === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>';
+        }).join('') + '</fieldset></div>' +
+      '<p class="xr-page__note" hidden></p><div class="xr-page__body"></div>' +
+      '<button type="button" class="xr-page__more" data-xr-liquid hidden>Показать ещё</button></section>');
+    var q = box.querySelector('input[type="search"]'), qt = 0;
+    q.value = st.q;
+    q.addEventListener('input', function () { clearTimeout(qt); qt = setTimeout(function () { st.q = q.value.trim(); st.shown = 25; renderPage(k, box); }, 120); });
+    box.querySelectorAll('.xr-seg input').forEach(function (r) {
+      r.addEventListener('change', function () { if (k === 'stats') st.sort = r.value; else st.only = r.value; st.shown = 25; renderPage(k, box); });
+    });
+    box.querySelector('.xr-page__more').addEventListener('click', function () { st.shown += 25; renderPage(k, box); });
+    return box;
+  }
+  function renderPage(k, box) {
+    var D = PG.data[k], st = PG[k], body = box.querySelector('.xr-page__body');
+    var sub = box.querySelector('.xr-page__sub'), more = box.querySelector('.xr-page__more'), note = box.querySelector('.xr-page__note');
+    if (!D) { body.innerHTML = '<p class="xr-page__empty">Загружаем…</p>'; more.hidden = true; return; }
+    note.hidden = !D.demo;
+    note.textContent = D.demo ? 'Здесь пример данных. Таблица заполнится с сервера, когда подключим плагин статистики.' : '';
+    if (D.error) { body.innerHTML = '<p class="xr-page__empty">Не получилось загрузить данные. Обнови страницу через минуту.</p>'; more.hidden = true; sub.textContent = ''; return; }
+    var q = st.q.toLowerCase(), hit = function (r) { return !q || r.name.toLowerCase().indexOf(q) > -1 || r.steamid.indexOf(q) > -1; };
+    var who = function (r, rank) {
+      return '<td class="xr-t-name">' + (rank ? '<span class="xr-t-rank">' + rank + '</span>' : '') +
+        (r.avatar ? '<img class="xr-t-ava" src="' + esc(r.avatar) + '" alt="" loading="lazy">' : '') +
+        '<span class="xr-t-who"><b>' + esc(r.name) + '</b><span>' + esc(r.steamid) + '</span></span></td>';
+    };
+    var html, list;
+    if (k === 'stats') {
+      var all = D.rows.map(function (r) {
+        var o = { name: String(r.name || '—'), steamid: String(r.steamid || ''), kills: +r.kills || 0, deaths: +r.deaths || 0, hours: +r.hours || 0, farm: +r.farm || 0 };
+        o.kd = o.deaths ? o.kills / o.deaths : o.kills; return o;
+      }).sort(function (a, b) { return b[st.sort] - a[st.sort] || b.kills - a.kills; });
+      all.forEach(function (r, i) { r.rank = i + 1; });
+      sub.textContent = all.length + ' ' + plural(all.length, 'игрок', 'игрока', 'игроков') + ' за текущий вайп';
+      list = all.filter(hit);
+      var cell = function (c, r) {
+        var v = c[0] === 'kd' ? r.kd.toFixed(2).replace('.', ',') : c[0] === 'hours' ? fmtN(r.hours) + ' ч' : fmtN(r[c[0]]);
+        return '<td class="xr-t-num' + (c[0] === st.sort ? ' is-on' : '') + '" data-label="' + c[1] + '">' + v + '</td>';
+      };
+      html = '<table class="xr-table xr-table--stats"><thead><tr><th scope="col">Игрок</th>' + STAT_COLS.map(function (c) {
+          return '<th scope="col" class="xr-t-num' + (c[0] === st.sort ? ' is-on" aria-sort="descending' : '') + '">' + c[1] + '</th>';
+        }).join('') + '</tr></thead><tbody>' + list.slice(0, st.shown).map(function (r) {
+          return '<tr' + (r.rank <= 3 ? ' class="is-top" data-rank="' + r.rank + '"' : '') + '>' + who(r, r.rank) + STAT_COLS.map(function (c) { return cell(c, r); }).join('') + '</tr>';
+        }).join('') + '</tbody></table>';
+    } else {
+      var now = Date.now();
+      var rows = D.rows.map(function (r) {
+        var at = parseMsk(r.at), un = r.until ? parseMsk(r.until) : null;
+        return { name: String(r.name || '—'), steamid: String(r.steamid || ''), avatar: r.avatar || '', reason: String(r.reason || ''), at: at, until: un, active: !un || un.getTime() > now };
+      }).sort(function (a, b) { return (b.at ? b.at.getTime() : 0) - (a.at ? a.at.getTime() : 0); });
+      var act = rows.filter(function (r) { return r.active; }).length;
+      sub.textContent = 'Действуют ' + act + ' из ' + rows.length;
+      list = rows.filter(function (r) { return hit(r) && (st.only === 'all' || (st.only === 'active') === r.active); });
+      html = '<table class="xr-table xr-table--bans"><thead><tr><th scope="col">Игрок</th><th scope="col">Причина</th><th scope="col">Срок</th><th scope="col">Выдан</th></tr></thead><tbody>' +
+        list.slice(0, st.shown).map(function (r) {
+          var term = !r.until ? 'Навсегда' : (r.active ? 'до ' : 'истёк ') + shortDate(r.until);
+          return '<tr' + (r.active ? '' : ' class="is-over"') + '>' + who(r) +
+            '<td class="xr-t-reason">' + esc(r.reason || '—') + '</td>' +
+            '<td class="xr-t-term' + (r.until ? '' : ' is-perm') + '"><span>' + term + '</span></td>' +
+            '<td class="xr-t-at" data-label="Выдан">' + (r.at ? shortDate(r.at) : '—') + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+    body.innerHTML = list.length ? html : '<p class="xr-page__empty">' + (st.q ? 'Никого не нашли по запросу «' + esc(st.q) + '».' : 'Пока пусто.') + '</p>';
+    more.hidden = list.length <= st.shown;
+  }
+  function route() {
+    var wrap = document.querySelector('.Index-module__wrapper');
+    // шаблон срезал #stats при загрузке — возвращаем
+    if (BOOT.hash && !location.hash && wrap && Date.now() - BOOT.t < 10000 && /^#(stats|bans)$/.test(BOOT.hash)) {
+      history.replaceState(history.state, '', location.pathname + location.search + BOOT.hash); BOOT.hash = '';
+      if (!route.boot) { route.boot = 1; setTimeout(function () { window.scrollTo(0, 0); }, 600); }
+    }
+    var k = pageNow(), root = document.documentElement, box = wrap && wrap.querySelector(':scope > .xr-page');
+    if (!!k !== root.classList.contains('xr-page-on')) root.classList.toggle('xr-page-on', !!k);
+    if (!k) {
+      if (box) box.remove();
+      if (PG.title0 && / — XRAY RUST$/.test(document.title)) document.title = PG.title0;
+      return;
+    }
+    if (!box || box.getAttribute('data-page') !== k) {
+      if (box) box.remove();
+      box = buildPage(k); wrap.appendChild(box); loadPage(k); renderPage(k, box);
+    }
+    var t = XR.pages[k].title + ' — XRAY RUST';
+    if (document.title !== t) { if (!/ — XRAY RUST$/.test(document.title)) PG.title0 = document.title; document.title = t; }
+  }
+  // переход по своему пункту меню: на главной меняем только адрес после #, с других страниц уходим на главную
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('[data-xr-tab]');
+    if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var close = document.querySelector('.PlayerMenuMobile-module__menu .PlayerMenuMobile-module__header button');
+    if (close && close.offsetParent) close.click();
+    if (!document.querySelector('.Index-module__wrapper')) return;
+    e.preventDefault();
+    var k = a.getAttribute('data-xr-tab');
+    if (location.hash !== '#' + k) history.pushState(history.state, '', location.pathname + location.search + '#' + k);
+    apply(); window.scrollTo({ top: 0, behavior: RM.matches ? 'auto' : 'smooth' });
+  }, true);
+  window.addEventListener('hashchange', function () { BOOT.hash = ''; apply(); });
+  window.addEventListener('popstate', function () { setTimeout(apply, 0); });
+
   function apply() {
     FX.init();
     if (IO && !document.documentElement.classList.contains('xr-io')) document.documentElement.classList.add('xr-io');
@@ -754,6 +956,7 @@
     hero();
     sides();
     nav();
+    route();
     support();
     loadCatalog();
     prices();
